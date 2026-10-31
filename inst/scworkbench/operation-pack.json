@@ -1,6 +1,6 @@
 {
-  "schema_version": "scworkbench.operation_pack.v3",
-  "pack_abi_version": "3",
+  "schema_version": "scworkbench.operation_pack.v6",
+  "pack_abi_version": "6",
   "identity_scheme": "scworkbench.operation_pack.canonical_json.v1",
   "namespace": "scwbrepresentation",
   "package": {
@@ -10,12 +10,12 @@
   "backend": "R",
   "compatibility": {
     "scworkbench": {
-      "minimum": "0.1.0",
+      "minimum": "0.1.2",
       "maximum_exclusive": "0.2.0"
     },
     "pack_abi": {
-      "minimum": "3",
-      "maximum": "3"
+      "minimum": "6",
+      "maximum": "6"
     }
   },
   "entry_point": "scwbRepresentation::register_operation_pack",
@@ -38,7 +38,10 @@
         "type": "object",
         "properties": {
           "dims": {
-            "type": ["array", "null"],
+            "type": [
+              "array",
+              "null"
+            ],
             "default": null,
             "uniqueItems": true,
             "items": {
@@ -250,7 +253,10 @@
         "type": "object",
         "properties": {
           "feature_ids": {
-            "type": ["array", "null"],
+            "type": [
+              "array",
+              "null"
+            ],
             "default": null,
             "uniqueItems": true,
             "items": {
@@ -679,7 +685,10 @@
         "type": "object",
         "properties": {
           "dims": {
-            "type": ["array", "null"],
+            "type": [
+              "array",
+              "null"
+            ],
             "default": null,
             "uniqueItems": true,
             "items": {
@@ -688,7 +697,10 @@
             }
           },
           "space_id_out": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "default": null,
             "minLength": 1
           },
@@ -964,7 +976,10 @@
         "type": "object",
         "properties": {
           "dims": {
-            "type": ["array", "null"],
+            "type": [
+              "array",
+              "null"
+            ],
             "default": null,
             "uniqueItems": true,
             "items": {
@@ -973,7 +988,10 @@
             }
           },
           "space_id_out": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "default": null,
             "minLength": 1
           },
@@ -1180,7 +1198,10 @@
         ],
         "properties": {
           "query_cells": {
-            "type": ["array", "string"],
+            "type": [
+              "array",
+              "string"
+            ],
             "minItems": 1,
             "uniqueItems": true,
             "items": {
@@ -1189,7 +1210,11 @@
             }
           },
           "candidate_cells": {
-            "type": ["array", "string", "null"],
+            "type": [
+              "array",
+              "string",
+              "null"
+            ],
             "minItems": 1,
             "uniqueItems": true,
             "items": {
@@ -1433,7 +1458,10 @@
         ],
         "properties": {
           "query_cells": {
-            "type": ["array", "string"],
+            "type": [
+              "array",
+              "string"
+            ],
             "minItems": 1,
             "uniqueItems": true,
             "items": {
@@ -1442,7 +1470,11 @@
             }
           },
           "candidate_cells": {
-            "type": ["array", "string", "null"],
+            "type": [
+              "array",
+              "string",
+              "null"
+            ],
             "minItems": 1,
             "uniqueItems": true,
             "items": {
@@ -1466,7 +1498,10 @@
             "maximum": 1000000
           },
           "features": {
-            "type": ["array", "null"],
+            "type": [
+              "array",
+              "null"
+            ],
             "default": null,
             "uniqueItems": true,
             "items": {
@@ -1767,6 +1802,144 @@
           }
         ]
       }
+    },
+    {
+      "name": "pca_contrast_project",
+      "qualified_name": "scwbrepresentation::pca_contrast_project",
+      "title": "Project and reconstruct PCA contrasts",
+      "description": "Centered unscaled contrast deltaW and deltaW W-transpose using verified retained PCA sibling artifacts.",
+      "runner": ".run_pca_contrast_project",
+      "inputs": [
+        {
+          "name": "contrasts",
+          "kind": "obs_table",
+          "required": true,
+          "alignment": "none",
+          "participation": "reference",
+          "access": "whole_owned_primitive_v1",
+          "reference_policy": "optional_current_provenance_v1"
+        },
+        {
+          "name": "loadings",
+          "kind": "feature_table",
+          "required": true,
+          "alignment": "feature_ordered",
+          "participation": "reference",
+          "access": "whole_owned_primitive_v1",
+          "reference_policy": "current_provenance_bound_v1"
+        },
+        {
+          "name": "fit_summary",
+          "kind": "obs_table",
+          "required": true,
+          "alignment": "none",
+          "participation": "reference",
+          "access": "whole_owned_primitive_v1",
+          "reference_policy": "current_provenance_bound_v1"
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "feature_col": {
+            "type": "string",
+            "default": "feature",
+            "minLength": 1
+          },
+          "observation_col": {
+            "type": "string",
+            "default": "observation",
+            "minLength": 1
+          },
+          "value_col": {
+            "type": "string",
+            "default": "value",
+            "minLength": 1
+          },
+          "mode": {
+            "type": "string",
+            "default": "centered_unscaled_contrast",
+            "enum": [
+              "centered_unscaled_contrast"
+            ]
+          },
+          "components": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "chunk_size": {
+            "type": "integer",
+            "default": 256,
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputs": [
+        {
+          "name": "scores",
+          "kind": "obs_table",
+          "table_type": "pca_contrast_scores",
+          "entity_kind": "component_observation",
+          "depends_on": [
+            "contrasts",
+            "loadings",
+            "fit_summary"
+          ]
+        },
+        {
+          "name": "reconstruction",
+          "kind": "obs_table",
+          "table_type": "pca_reconstructed_contrasts",
+          "entity_kind": "feature_observation",
+          "depends_on": [
+            "contrasts",
+            "loadings",
+            "fit_summary"
+          ]
+        },
+        {
+          "name": "summary",
+          "kind": "obs_table",
+          "table_type": "pca_contrast_summary",
+          "entity_kind": "fit",
+          "depends_on": [
+            "contrasts",
+            "loadings",
+            "fit_summary"
+          ]
+        }
+      ],
+      "dependencies": [
+        {
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_obs_table"
+        }
+      ],
+      "cell_axis_policy": "none",
+      "trust_policy": "stable_foundation_inputs_v1"
     }
-  ]
+  ],
+  "operation_abis": {
+    "scwbrepresentation::leiden": "3",
+    "scwbrepresentation::pca_fit": "3",
+    "scwbrepresentation::umap_fit": "3",
+    "scwbrepresentation::umap_transform": "3",
+    "scwbrepresentation::knn_neighbors": "3",
+    "scwbrepresentation::knn_pseudobulk": "3",
+    "scwbrepresentation::pca_contrast_project": "5"
+  }
 }
