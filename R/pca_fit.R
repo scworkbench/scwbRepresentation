@@ -1,5 +1,6 @@
 .run_pca_fit <- function(readers, writers, params, context) {
-  capability <- context$typed_slice_reads$matrix_chunks
+  capability <- context$inputs$matrix
+  if ("features" %in% names(readers)) readers$features()
   cells <- as.character(capability$cells)
   features <- as.character(capability$features)
   n_components <- as.integer(params$n_components %||% 50L)

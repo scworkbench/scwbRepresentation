@@ -1,24 +1,7 @@
 {
-  "schema_version": "scworkbench.operation_pack.v6",
-  "pack_abi_version": "6",
-  "identity_scheme": "scworkbench.operation_pack.canonical_json.v1",
-  "namespace": "scwbrepresentation",
-  "package": {
-    "name": "scwbRepresentation",
-    "version": "0.1.0"
-  },
   "backend": "R",
-  "compatibility": {
-    "scworkbench": {
-      "minimum": "0.1.2",
-      "maximum_exclusive": "0.2.0"
-    },
-    "pack_abi": {
-      "minimum": "6",
-      "maximum": "6"
-    }
-  },
   "entry_point": "scwbRepresentation::register_operation_pack",
+  "namespace": "scwbrepresentation",
   "operations": [
     {
       "name": "leiden",
@@ -26,12 +9,39 @@
       "title": "Leiden clustering",
       "description": "Graph clustering on a kNN graph derived from an embedding space.",
       "runner": ".run_leiden",
-      "inputs": [
+      "dependencies": [
         {
-          "name": "space",
-          "kind": "space",
-          "required": true,
-          "alignment": "cell_ordered"
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_cell_vector"
+        },
+        {
+          "requirement_id": "igraph_runtime",
+          "kind": "r_package",
+          "name": "igraph",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=2.0.0,<3.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "cluster_leiden"
+        },
+        {
+          "requirement_id": "rann_runtime",
+          "kind": "r_package",
+          "name": "RANN",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=2.6.0,<3.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "nn2"
         }
       ],
       "params_schema": {
@@ -77,107 +87,6 @@
         },
         "additionalProperties": false
       },
-      "dimension_policies": [
-        {
-          "output": "clusters",
-          "policy": "authenticated_output_axes_v1",
-          "shape": "one_per_cell",
-          "cell_axis": {
-            "source": "effective_cells_v1",
-            "input": "space"
-          },
-          "row_order": "input_cell_order_v1",
-          "missing_values": "forbidden"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "clusters",
-          "category": "terminal_artifact",
-          "kind": "cell_vector",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "clusters_id",
-          "required": true,
-          "promotion_group": "clusters",
-          "value_kind": "categorical"
-        }
-      ],
-      "dependencies": [
-        {
-          "requirement_id": "scworkbench_runtime",
-          "kind": "r_package",
-          "name": "scworkbench",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.1.0,<0.2.0"
-          },
-          "disposition": "required",
-          "import_probe": "wb_prim_cell_vector"
-        },
-        {
-          "requirement_id": "igraph_runtime",
-          "kind": "r_package",
-          "name": "igraph",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=2.0.0,<3.0.0"
-          },
-          "disposition": "required",
-          "import_probe": "cluster_leiden"
-        },
-        {
-          "requirement_id": "rann_runtime",
-          "kind": "r_package",
-          "name": "RANN",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=2.6.0,<3.0.0"
-          },
-          "disposition": "required",
-          "import_probe": "nn2"
-        }
-      ],
-      "promotion_closure": {
-        "clusters": [
-          "clusters"
-        ]
-      },
-      "replay_equivalence": {
-        "clusters": "exact_canonical_value"
-      },
-      "retained_parameters": [
-        {
-          "name": "dims",
-          "source": "parameter_value",
-          "parameter": "dims",
-          "required": false
-        },
-        {
-          "name": "k",
-          "source": "parameter_value",
-          "parameter": "k"
-        },
-        {
-          "name": "resolution",
-          "source": "parameter_value",
-          "parameter": "resolution"
-        },
-        {
-          "name": "n_iterations",
-          "source": "parameter_value",
-          "parameter": "n_iterations"
-        },
-        {
-          "name": "seed",
-          "source": "parameter_value",
-          "parameter": "seed"
-        },
-        {
-          "name": "weight",
-          "source": "parameter_value",
-          "parameter": "weight"
-        }
-      ],
       "public_interface": {
         "intent": [
           "cluster"
@@ -227,6 +136,26 @@
             "description": "Categorical Leiden label for each effective cell."
           }
         ]
+      },
+      "inputs": [
+        {
+          "name": "space",
+          "kind": "space",
+          "participation": "selected"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "clusters",
+          "kind": "cell_vector",
+          "value_kind": "categorical",
+          "axis_source": "space"
+        }
+      ],
+      "promotion_closure": {
+        "clusters": [
+          "clusters"
+        ]
       }
     },
     {
@@ -235,18 +164,28 @@
       "title": "PCA Fit",
       "description": "Fit PCA from authenticated matrix slices and publish a parameter-bound dense space.",
       "runner": ".run_pca_fit",
-      "inputs": [
+      "dependencies": [
         {
-          "name": "matrix",
-          "kind": "matrix",
-          "required": true,
-          "alignment": "cell_and_feature_ordered"
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_feature_table"
         },
         {
-          "name": "features",
-          "kind": "feature_table",
-          "required": false,
-          "alignment": "feature_ordered"
+          "requirement_id": "irlba_runtime",
+          "kind": "r_package",
+          "name": "irlba",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=2.3.0,<3.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "prcomp_irlba"
         }
       ],
       "params_schema": {
@@ -313,270 +252,6 @@
         },
         "additionalProperties": false
       },
-      "parameter_bindings": [
-        {
-          "parameter": "feature_ids",
-          "policy": "feature_ids_from_table_or_matrix_v1",
-          "input": "matrix",
-          "table_input": "features",
-          "field": "feature_id",
-          "selected_field": "selected"
-        }
-      ],
-      "typed_slice_reads": [
-        {
-          "name": "matrix_chunks",
-          "input": "matrix",
-          "reader": "read_typed_slices",
-          "kind": "matrix",
-          "supported_axes": [
-            "features"
-          ],
-          "chunk_axis": "features",
-          "chunk_size_parameter": "chunk_size",
-          "call_discipline": "ordered_partition_exactly_once",
-          "empty_selection_policy": "reject",
-          "duplicate_policy": "reject",
-          "selection": {
-            "cells": {
-              "policy": "effective_input_axis_v1"
-            },
-            "features": {
-              "policy": "parameter_ordered_subset_v1",
-              "parameter": "feature_ids",
-              "unknown": "error",
-              "duplicates": "reject",
-              "order": "parameter_order"
-            }
-          }
-        }
-      ],
-      "parameter_axes": [
-        {
-          "name": "principal_components",
-          "policy": "integer_parameter_axis_v1",
-          "parameter": "n_components",
-          "minimum": 2,
-          "maximum": {
-            "source": "typed_slice_rank_upper_bound_v1",
-            "typed_slice_read": "matrix_chunks",
-            "cell_offset": -1,
-            "feature_offset": -1
-          },
-          "labels": {
-            "policy": "prefix_one_based_v1",
-            "prefix": "PC"
-          }
-        }
-      ],
-      "publication_policies": [
-        {
-          "output": "space",
-          "policy": "authenticated_add_or_replace_v1",
-          "target_kind": "space",
-          "target_id_parameter": "space_id_out",
-          "overwrite_parameter": "overwrite",
-          "transaction_scope": "promotion_group_v1"
-        }
-      ],
-      "dimension_policies": [
-        {
-          "output": "space",
-          "policy": "cell_by_parameter_axis_v1",
-          "cell_axis": {
-            "source": "typed_slice_read_v1",
-            "typed_slice_read": "matrix_chunks"
-          },
-          "dimension_axis": "principal_components",
-          "row_order": "typed_slice_cell_order_v1",
-          "column_order": "parameter_axis_order_v1"
-        },
-        {
-          "output": "loadings",
-          "policy": "feature_parameter_axis_cartesian_v1",
-          "feature_axis": {
-            "source": "typed_slice_read_v1",
-            "typed_slice_read": "matrix_chunks"
-          },
-          "parameter_axis": "principal_components",
-          "row_order": "parameter_axis_then_feature_v1",
-          "feature_field": "feature_id",
-          "axis_label_field": "PC",
-          "axis_index_field": "component"
-        },
-        {
-          "output": "variance",
-          "policy": "one_per_parameter_axis_v1",
-          "parameter_axis": "principal_components",
-          "row_order": "parameter_axis_order_v1",
-          "axis_label_field": "PC",
-          "axis_index_field": "component"
-        },
-        {
-          "output": "fit_summary",
-          "policy": "singleton_parameter_echo_v1",
-          "parameter_axis": "principal_components",
-          "count_field": "n_components"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "space",
-          "category": "materialization",
-          "kind": "space",
-          "storage_profile": "space_file_backed_hdf5_v1",
-          "allocated_id_key": "space_id",
-          "required": true,
-          "promotion_group": "pca",
-          "materialized_by_terminals": [
-            "fit_summary",
-            "loadings",
-            "variance"
-          ]
-        },
-        {
-          "name": "loadings",
-          "category": "terminal_artifact",
-          "kind": "feature_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "loadings_id",
-          "required": true,
-          "promotion_group": "pca",
-          "table_type": "pca_loadings"
-        },
-        {
-          "name": "variance",
-          "category": "terminal_artifact",
-          "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "variance_id",
-          "required": true,
-          "promotion_group": "pca",
-          "table_type": "pca_variance_explained"
-        },
-        {
-          "name": "fit_summary",
-          "category": "terminal_artifact",
-          "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "fit_summary_id",
-          "required": true,
-          "promotion_group": "pca",
-          "table_type": "pca_fit_summary"
-        }
-      ],
-      "dependencies": [
-        {
-          "requirement_id": "scworkbench_runtime",
-          "kind": "r_package",
-          "name": "scworkbench",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.1.0,<0.2.0"
-          },
-          "disposition": "required",
-          "import_probe": "wb_prim_feature_table"
-        },
-        {
-          "requirement_id": "irlba_runtime",
-          "kind": "r_package",
-          "name": "irlba",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=2.3.0,<3.0.0"
-          },
-          "disposition": "required",
-          "import_probe": "prcomp_irlba"
-        }
-      ],
-      "promotion_closure": {
-        "loadings": [
-          "fit_summary",
-          "loadings",
-          "space",
-          "variance"
-        ],
-        "variance": [
-          "fit_summary",
-          "loadings",
-          "space",
-          "variance"
-        ],
-        "fit_summary": [
-          "fit_summary",
-          "loadings",
-          "space",
-          "variance"
-        ]
-      },
-      "replay_equivalence": {
-        "space": "exact_canonical_value",
-        "loadings": "exact_canonical_value",
-        "variance": "exact_canonical_value",
-        "fit_summary": "exact_canonical_value"
-      },
-      "retained_parameters": [
-        {
-          "name": "feature_ids",
-          "source": "effective_parameter_value",
-          "parameter": "feature_ids",
-          "required": true
-        },
-        {
-          "name": "n_components",
-          "source": "effective_parameter_value",
-          "parameter": "n_components",
-          "required": true
-        },
-        {
-          "name": "center",
-          "source": "effective_parameter_value",
-          "parameter": "center",
-          "required": true
-        },
-        {
-          "name": "scale",
-          "source": "effective_parameter_value",
-          "parameter": "scale",
-          "required": true
-        },
-        {
-          "name": "backend",
-          "source": "effective_parameter_value",
-          "parameter": "backend",
-          "required": true
-        },
-        {
-          "name": "seed",
-          "source": "effective_parameter_value",
-          "parameter": "seed",
-          "required": true
-        },
-        {
-          "name": "space_id_out",
-          "source": "effective_parameter_value",
-          "parameter": "space_id_out",
-          "required": true
-        },
-        {
-          "name": "overwrite",
-          "source": "effective_parameter_value",
-          "parameter": "overwrite",
-          "required": true
-        },
-        {
-          "name": "max_dense_gb",
-          "source": "effective_parameter_value",
-          "parameter": "max_dense_gb",
-          "required": true
-        },
-        {
-          "name": "chunk_size",
-          "source": "effective_parameter_value",
-          "parameter": "chunk_size",
-          "required": true
-        }
-      ],
       "public_interface": {
         "intent": [
           "matrix",
@@ -665,6 +340,159 @@
             "description": "PCA fit settings, constant-feature filtering and explicit returned-fit, retained-component and fitted-input variance denominators."
           }
         ]
+      },
+      "parameter_bindings": [
+        {
+          "parameter": "feature_ids",
+          "policy": "feature_ids_from_table_or_matrix_v1",
+          "input": "matrix",
+          "table_input": "features",
+          "field": "feature_id",
+          "selected_field": "selected"
+        }
+      ],
+      "parameter_axes": [
+        {
+          "name": "principal_components",
+          "policy": "integer_parameter_axis_v1",
+          "parameter": "n_components",
+          "minimum": 2,
+          "maximum": {
+            "source": "typed_slice_rank_upper_bound_v1",
+            "typed_slice_read": "matrix_chunks",
+            "cell_offset": -1,
+            "feature_offset": -1
+          },
+          "labels": {
+            "policy": "prefix_one_based_v1",
+            "prefix": "PC"
+          }
+        }
+      ],
+      "publication_policies": [
+        {
+          "output": "space",
+          "policy": "authenticated_add_or_replace_v1",
+          "target_kind": "space",
+          "target_id_parameter": "space_id_out",
+          "overwrite_parameter": "overwrite",
+          "transaction_scope": "promotion_group_v1"
+        }
+      ],
+      "dimension_policies": [
+        {
+          "output": "space",
+          "policy": "cell_by_parameter_axis_v1",
+          "cell_axis": {
+            "source": "typed_slice_read_v1",
+            "typed_slice_read": "matrix_chunks"
+          },
+          "dimension_axis": "principal_components",
+          "row_order": "typed_slice_cell_order_v1",
+          "column_order": "parameter_axis_order_v1"
+        },
+        {
+          "output": "loadings",
+          "policy": "feature_parameter_axis_cartesian_v1",
+          "feature_axis": {
+            "source": "typed_slice_read_v1",
+            "typed_slice_read": "matrix_chunks"
+          },
+          "parameter_axis": "principal_components",
+          "row_order": "parameter_axis_then_feature_v1",
+          "feature_field": "feature_id",
+          "axis_label_field": "PC",
+          "axis_index_field": "component"
+        },
+        {
+          "output": "variance",
+          "policy": "one_per_parameter_axis_v1",
+          "parameter_axis": "principal_components",
+          "row_order": "parameter_axis_order_v1",
+          "axis_label_field": "PC",
+          "axis_index_field": "component"
+        },
+        {
+          "output": "fit_summary",
+          "policy": "singleton_parameter_echo_v1",
+          "parameter_axis": "principal_components",
+          "count_field": "n_components"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "matrix",
+          "kind": "matrix",
+          "participation": "selected",
+          "reader_name": "matrix_chunks",
+          "read_mode": "ordered_features",
+          "block_size_parameter": "chunk_size",
+          "feature_selection_parameter": "feature_ids"
+        },
+        {
+          "name": "features",
+          "kind": "feature_table",
+          "participation": "reference",
+          "required": false,
+          "feature_associations": {
+            "policy": "supplied"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "space",
+          "kind": "space",
+          "axis_source": "matrix",
+          "space_id_parameter": "space_id_out"
+        },
+        {
+          "name": "loadings",
+          "kind": "feature_table",
+          "table_type": "pca_loadings",
+          "feature_associations": {
+            "policy": "supplied",
+            "registry_source": "matrix"
+          }
+        },
+        {
+          "name": "variance",
+          "kind": "obs_table",
+          "table_type": "pca_variance_explained",
+          "entity_kind": "principal_component"
+        },
+        {
+          "name": "fit_summary",
+          "kind": "obs_table",
+          "table_type": "pca_fit_summary",
+          "entity_kind": "space"
+        }
+      ],
+      "promotion_closure": {
+        "space": [
+          "space",
+          "loadings",
+          "variance",
+          "fit_summary"
+        ],
+        "loadings": [
+          "space",
+          "loadings",
+          "variance",
+          "fit_summary"
+        ],
+        "variance": [
+          "space",
+          "loadings",
+          "variance",
+          "fit_summary"
+        ],
+        "fit_summary": [
+          "space",
+          "loadings",
+          "variance",
+          "fit_summary"
+        ]
       }
     },
     {
@@ -673,12 +501,28 @@
       "title": "UMAP fit",
       "description": "Fit UMAP from an authenticated space and publish a paired embedding and contained loadable model.",
       "runner": ".run_umap_fit",
-      "inputs": [
+      "dependencies": [
         {
-          "name": "space",
-          "kind": "space",
-          "required": true,
-          "alignment": "cell_ordered"
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref"
+        },
+        {
+          "requirement_id": "uwot_runtime",
+          "kind": "r_package",
+          "name": "uwot",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.2.0,<1.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "umap"
         }
       ],
       "params_schema": {
@@ -742,150 +586,6 @@
         },
         "additionalProperties": false
       },
-      "parameter_bindings": [
-        {
-          "parameter": "space_id_out",
-          "policy": "input_id_with_literal_affix_v1",
-          "input": "space",
-          "affix": "umap."
-        }
-      ],
-      "publication_policies": [
-        {
-          "output": "space_2d",
-          "policy": "authenticated_space_2d_publication_v1",
-          "target_kind": "space_2d",
-          "target_id_parameter": "space_id_out",
-          "mode": {
-            "policy": "add_only_v1"
-          },
-          "cell_axis_input": "space",
-          "model_binding": {
-            "source": "sibling_output",
-            "name": "model"
-          },
-          "transaction_scope": "promotion_group_v1"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "model",
-          "category": "terminal_artifact",
-          "kind": "model_ref",
-          "storage_profile": "model_ref_contained_tree_v1",
-          "allocated_id_key": "model_id",
-          "required": true,
-          "promotion_group": "umap",
-          "contained_model_policy": {
-            "policy": "staged_contained_model_tree_v1",
-            "engine": "uwot",
-            "model_type": "uwot_umap",
-            "primary_path": "model.uwot",
-            "source_space_input": "space",
-            "paired_space_output": "space_2d",
-            "dimensions_parameter": "dims",
-            "file_order": "utf8_path_lexicographic_v1",
-            "maximum_file_count": 32,
-            "maximum_total_bytes": 1073741824
-          }
-        },
-        {
-          "name": "space_2d",
-          "category": "materialization",
-          "kind": "space_2d",
-          "storage_profile": "space_2d_dense_v1",
-          "allocated_id_key": "space_id",
-          "required": true,
-          "promotion_group": "umap",
-          "materialized_by_terminals": [
-            "model"
-          ]
-        }
-      ],
-      "dependencies": [
-        {
-          "requirement_id": "scworkbench_runtime",
-          "kind": "r_package",
-          "name": "scworkbench",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.1.0,<0.2.0"
-          },
-          "disposition": "required",
-          "import_probe": "wb_prim_model_ref"
-        },
-        {
-          "requirement_id": "uwot_runtime",
-          "kind": "r_package",
-          "name": "uwot",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.2.0,<1.0.0"
-          },
-          "disposition": "required",
-          "import_probe": "umap"
-        }
-      ],
-      "promotion_closure": {
-        "model": [
-          "model",
-          "space_2d"
-        ]
-      },
-      "replay_equivalence": {
-        "model": "loadable_reference",
-        "space_2d": "cell_aligned_embedding"
-      },
-      "retained_parameters": [
-        {
-          "name": "dims",
-          "source": "effective_parameter_value",
-          "parameter": "dims",
-          "required": true
-        },
-        {
-          "name": "space_id_out",
-          "source": "effective_parameter_value",
-          "parameter": "space_id_out",
-          "required": true
-        },
-        {
-          "name": "n_neighbors",
-          "source": "effective_parameter_value",
-          "parameter": "n_neighbors",
-          "required": true
-        },
-        {
-          "name": "min_dist",
-          "source": "effective_parameter_value",
-          "parameter": "min_dist",
-          "required": true
-        },
-        {
-          "name": "metric",
-          "source": "effective_parameter_value",
-          "parameter": "metric",
-          "required": true
-        },
-        {
-          "name": "nn_method",
-          "source": "effective_parameter_value",
-          "parameter": "nn_method",
-          "required": true
-        },
-        {
-          "name": "spread",
-          "source": "effective_parameter_value",
-          "parameter": "spread",
-          "required": true
-        },
-        {
-          "name": "seed",
-          "source": "effective_parameter_value",
-          "parameter": "seed",
-          "required": true
-        }
-      ],
       "public_interface": {
         "intent": [
           "umap",
@@ -950,6 +650,72 @@
             "description": "Fitted UMAP coordinates."
           }
         ]
+      },
+      "parameter_bindings": [
+        {
+          "parameter": "space_id_out",
+          "policy": "input_id_with_literal_affix_v1",
+          "input": "space",
+          "affix": "umap."
+        }
+      ],
+      "publication_policies": [
+        {
+          "output": "space_2d",
+          "policy": "authenticated_space_2d_publication_v1",
+          "target_kind": "space_2d",
+          "target_id_parameter": "space_id_out",
+          "mode": {
+            "policy": "add_only_v1"
+          },
+          "cell_axis_input": "space",
+          "model_binding": {
+            "source": "sibling_output",
+            "name": "model"
+          },
+          "transaction_scope": "promotion_group_v1"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "space",
+          "kind": "space",
+          "participation": "selected"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "kind": "model_ref",
+          "contained_model_policy": {
+            "policy": "staged_contained_model_tree_v1",
+            "engine": "uwot",
+            "model_type": "uwot_umap",
+            "primary_path": "model.uwot",
+            "source_space_input": "space",
+            "paired_space_output": "space_2d",
+            "dimensions_parameter": "dims",
+            "file_order": "utf8_path_lexicographic_v1",
+            "maximum_file_count": 32,
+            "maximum_total_bytes": 1073741824
+          }
+        },
+        {
+          "name": "space_2d",
+          "kind": "space_2d",
+          "axis_source": "space",
+          "space_id_parameter": "space_id_out"
+        }
+      ],
+      "promotion_closure": {
+        "model": [
+          "model",
+          "space_2d"
+        ],
+        "space_2d": [
+          "model",
+          "space_2d"
+        ]
       }
     },
     {
@@ -958,18 +724,28 @@
       "title": "UMAP transform",
       "description": "Project selected cells through an authenticated contained UMAP model and request a core-owned 2D merge or replacement.",
       "runner": ".run_umap_transform",
-      "inputs": [
+      "dependencies": [
         {
-          "name": "model",
-          "kind": "model_ref",
-          "required": true,
-          "alignment": "model_linked"
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_model_ref"
         },
         {
-          "name": "in_space",
-          "kind": "space",
-          "required": false,
-          "alignment": "cell_ordered"
+          "requirement_id": "uwot_runtime",
+          "kind": "r_package",
+          "name": "uwot",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.2.0,<1.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "umap"
         }
       ],
       "params_schema": {
@@ -1002,135 +778,6 @@
         },
         "additionalProperties": false
       },
-      "parameter_bindings": [
-        {
-          "parameter": "space_id_out",
-          "policy": "model_space_id_v1",
-          "input": "model"
-        }
-      ],
-      "contained_model_reads": [
-        {
-          "name": "fitted_model",
-          "input": "model",
-          "reader": "read_contained_model_payload",
-          "engine": "uwot",
-          "model_type": "uwot_umap",
-          "source_space_input": "in_space",
-          "dimensions_parameter": "dims",
-          "access": "verified_private_copy_read_only_v1",
-          "call_discipline": "exactly_once"
-        }
-      ],
-      "publication_policies": [
-        {
-          "output": "space_2d",
-          "policy": "authenticated_space_2d_publication_v1",
-          "target_kind": "space_2d",
-          "target_id_parameter": "space_id_out",
-          "mode": {
-            "policy": "selected_merge_or_full_replace_v1",
-            "overwrite_parameter": "overwrite"
-          },
-          "cell_axis_input": "in_space",
-          "model_binding": {
-            "source": "input",
-            "name": "model"
-          },
-          "transaction_scope": "promotion_group_v1"
-        }
-      ],
-      "dimension_policies": [
-        {
-          "output": "projection_membership",
-          "policy": "authenticated_output_axes_v1",
-          "shape": "one_per_cell",
-          "cell_axis": {
-            "source": "effective_cells_v1",
-            "input": "in_space"
-          },
-          "row_order": "input_cell_order_v1",
-          "missing_values": "forbidden"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "space_2d",
-          "category": "materialization",
-          "kind": "space_2d",
-          "storage_profile": "space_2d_dense_v1",
-          "allocated_id_key": "space_id",
-          "required": true,
-          "promotion_group": "projection",
-          "materialized_by_terminals": [
-            "projection_membership"
-          ]
-        },
-        {
-          "name": "projection_membership",
-          "category": "terminal_artifact",
-          "kind": "cell_vector",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "projection_membership_id",
-          "required": true,
-          "promotion_group": "projection",
-          "value_kind": "categorical"
-        }
-      ],
-      "dependencies": [
-        {
-          "requirement_id": "scworkbench_runtime",
-          "kind": "r_package",
-          "name": "scworkbench",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.1.0,<0.2.0"
-          },
-          "disposition": "required",
-          "import_probe": "wb_prim_model_ref"
-        },
-        {
-          "requirement_id": "uwot_runtime",
-          "kind": "r_package",
-          "name": "uwot",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.2.0,<1.0.0"
-          },
-          "disposition": "required",
-          "import_probe": "umap"
-        }
-      ],
-      "promotion_closure": {
-        "projection_membership": [
-          "projection_membership",
-          "space_2d"
-        ]
-      },
-      "replay_equivalence": {
-        "space_2d": "cell_aligned_embedding",
-        "projection_membership": "exact_canonical_value"
-      },
-      "retained_parameters": [
-        {
-          "name": "dims",
-          "source": "effective_parameter_value",
-          "parameter": "dims",
-          "required": true
-        },
-        {
-          "name": "space_id_out",
-          "source": "effective_parameter_value",
-          "parameter": "space_id_out",
-          "required": true
-        },
-        {
-          "name": "overwrite",
-          "source": "effective_parameter_value",
-          "parameter": "overwrite",
-          "required": true
-        }
-      ],
       "public_interface": {
         "intent": [
           "projection",
@@ -1175,6 +822,81 @@
             "description": "Cells projected through the bound UMAP model."
           }
         ]
+      },
+      "parameter_bindings": [
+        {
+          "parameter": "space_id_out",
+          "policy": "model_space_id_v1",
+          "input": "model"
+        }
+      ],
+      "contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "input": "model",
+          "reader": "read_contained_model_payload",
+          "engine": "uwot",
+          "model_type": "uwot_umap",
+          "source_space_input": "in_space",
+          "dimensions_parameter": "dims",
+          "access": "verified_private_copy_read_only_v1",
+          "call_discipline": "exactly_once"
+        }
+      ],
+      "publication_policies": [
+        {
+          "output": "space_2d",
+          "policy": "authenticated_space_2d_publication_v1",
+          "target_kind": "space_2d",
+          "target_id_parameter": "space_id_out",
+          "mode": {
+            "policy": "selected_merge_or_full_replace_v1",
+            "overwrite_parameter": "overwrite"
+          },
+          "cell_axis_input": "in_space",
+          "model_binding": {
+            "source": "input",
+            "name": "model"
+          },
+          "transaction_scope": "promotion_group_v1"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "model",
+          "kind": "model_ref",
+          "participation": "reference"
+        },
+        {
+          "name": "in_space",
+          "kind": "space",
+          "participation": "selected",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "space_2d",
+          "kind": "space_2d",
+          "axis_source": "in_space",
+          "space_id_parameter": "space_id_out"
+        },
+        {
+          "name": "projection_membership",
+          "kind": "cell_vector",
+          "value_kind": "categorical",
+          "axis_source": "in_space"
+        }
+      ],
+      "promotion_closure": {
+        "space_2d": [
+          "space_2d",
+          "projection_membership"
+        ],
+        "projection_membership": [
+          "space_2d",
+          "projection_membership"
+        ]
       }
     },
     {
@@ -1183,12 +905,17 @@
       "title": "kNN neighbors around query cells",
       "description": "Find deterministic nearest neighbors across separately authenticated query and candidate axes.",
       "runner": ".run_knn_neighbors",
-      "inputs": [
+      "dependencies": [
         {
-          "name": "space",
-          "kind": "space",
-          "required": true,
-          "alignment": "cell_ordered"
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_cell_vector_family"
         }
       ],
       "params_schema": {
@@ -1240,145 +967,6 @@
         },
         "additionalProperties": false
       },
-      "cell_selector_axes": [
-        {
-          "parameter": "query_cells",
-          "role": "query",
-          "default_all_cells": false,
-          "include_query_parameter": "include_query"
-        },
-        {
-          "parameter": "candidate_cells",
-          "role": "candidate",
-          "default_all_cells": true,
-          "include_query_parameter": "include_query"
-        }
-      ],
-      "typed_space_reads": [
-        {
-          "name": "query_space",
-          "input": "space",
-          "reader": "read_typed_space",
-          "kind": "space",
-          "role": "query",
-          "selection": {
-            "policy": "parameter_cell_selector_v1",
-            "parameter": "query_cells"
-          },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
-        },
-        {
-          "name": "candidate_space",
-          "input": "space",
-          "reader": "read_typed_space",
-          "kind": "space",
-          "role": "candidate",
-          "selection": {
-            "policy": "parameter_cell_selector_v1",
-            "parameter": "candidate_cells"
-          },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
-        }
-      ],
-      "dimension_policies": [
-        {
-          "output": "neighbors",
-          "policy": "authenticated_sparse_membership_v1",
-          "representation": "obs_table",
-          "partner_output": "neighbor_distance",
-          "query_space_read": "query_space",
-          "candidate_space_read": "candidate_space",
-          "k_parameter": "k"
-        },
-        {
-          "output": "neighbor_distance",
-          "policy": "authenticated_sparse_membership_v1",
-          "representation": "cell_vector_family",
-          "partner_output": "neighbors",
-          "query_space_read": "query_space",
-          "candidate_space_read": "candidate_space",
-          "k_parameter": "k"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "neighbors",
-          "category": "terminal_artifact",
-          "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "neighbors_id",
-          "required": true,
-          "promotion_group": "knn",
-          "table_type": "knn_neighbors"
-        },
-        {
-          "name": "neighbor_distance",
-          "category": "terminal_artifact",
-          "kind": "cell_vector_family",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "neighbor_distance_id",
-          "required": true,
-          "promotion_group": "knn",
-          "value_kind": "continuous"
-        }
-      ],
-      "dependencies": [
-        {
-          "requirement_id": "scworkbench_runtime",
-          "kind": "r_package",
-          "name": "scworkbench",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.1.0,<0.2.0"
-          },
-          "disposition": "required",
-          "import_probe": "wb_prim_cell_vector_family"
-        }
-      ],
-      "promotion_closure": {
-        "neighbors": [
-          "neighbor_distance",
-          "neighbors"
-        ],
-        "neighbor_distance": [
-          "neighbor_distance",
-          "neighbors"
-        ]
-      },
-      "replay_equivalence": {
-        "neighbors": "exact_canonical_value",
-        "neighbor_distance": "exact_canonical_value"
-      },
-      "retained_parameters": [
-        {
-          "name": "space_id",
-          "source": "output_meta",
-          "output": "neighbors",
-          "field": "space_id"
-        },
-        {
-          "name": "n_query",
-          "source": "parameter_count",
-          "parameter": "query_cells"
-        },
-        {
-          "name": "n_candidates",
-          "source": "parameter_count",
-          "parameter": "candidate_cells"
-        },
-        {
-          "name": "k",
-          "source": "effective_parameter_value",
-          "parameter": "k"
-        },
-        {
-          "name": "include_query",
-          "source": "effective_parameter_value",
-          "parameter": "include_query"
-        }
-      ],
       "public_interface": {
         "intent": [
           "neighbors",
@@ -1429,6 +1017,99 @@
             "description": "Sparse query-keyed candidate distance family."
           }
         ]
+      },
+      "cell_selector_axes": [
+        {
+          "parameter": "query_cells",
+          "role": "query",
+          "default_all_cells": false,
+          "include_query_parameter": "include_query"
+        },
+        {
+          "parameter": "candidate_cells",
+          "role": "candidate",
+          "default_all_cells": true,
+          "include_query_parameter": "include_query"
+        }
+      ],
+      "space_reads": [
+        {
+          "name": "query_space",
+          "input": "space",
+          "reader": "read_typed_space",
+          "kind": "space",
+          "role": "query",
+          "selection": {
+            "policy": "parameter_cell_selector_v1",
+            "parameter": "query_cells"
+          },
+          "chunk_size_parameter": "space_chunk_size",
+          "call_discipline": "ordered_partition_exactly_once"
+        },
+        {
+          "name": "candidate_space",
+          "input": "space",
+          "reader": "read_typed_space",
+          "kind": "space",
+          "role": "candidate",
+          "selection": {
+            "policy": "parameter_cell_selector_v1",
+            "parameter": "candidate_cells"
+          },
+          "chunk_size_parameter": "space_chunk_size",
+          "call_discipline": "ordered_partition_exactly_once"
+        }
+      ],
+      "dimension_policies": [
+        {
+          "output": "neighbors",
+          "policy": "authenticated_sparse_membership_v1",
+          "representation": "obs_table",
+          "partner_output": "neighbor_distance",
+          "query_space_read": "query_space",
+          "candidate_space_read": "candidate_space",
+          "k_parameter": "k"
+        },
+        {
+          "output": "neighbor_distance",
+          "policy": "authenticated_sparse_membership_v1",
+          "representation": "cell_vector_family",
+          "partner_output": "neighbors",
+          "query_space_read": "query_space",
+          "candidate_space_read": "candidate_space",
+          "k_parameter": "k"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "space",
+          "kind": "space",
+          "participation": "reference"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "neighbors",
+          "kind": "obs_table",
+          "table_type": "knn_neighbors",
+          "entity_kind": "cell"
+        },
+        {
+          "name": "neighbor_distance",
+          "kind": "cell_vector_family",
+          "value_kind": "continuous",
+          "axis_source": "space"
+        }
+      ],
+      "promotion_closure": {
+        "neighbors": [
+          "neighbors",
+          "neighbor_distance"
+        ],
+        "neighbor_distance": [
+          "neighbors",
+          "neighbor_distance"
+        ]
       }
     },
     {
@@ -1437,18 +1118,28 @@
       "title": "kNN pseudobulk around query cells",
       "description": "Aggregate bounded matrix slices over authenticated nearest-neighbor memberships.",
       "runner": ".run_knn_pseudobulk",
-      "inputs": [
+      "dependencies": [
         {
-          "name": "matrix",
-          "kind": "matrix",
-          "required": true,
-          "alignment": "cell_and_feature_ordered"
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_feature_table"
         },
         {
-          "name": "space",
-          "kind": "space",
-          "required": true,
-          "alignment": "cell_ordered"
+          "requirement_id": "matrix_runtime",
+          "kind": "r_package",
+          "name": "Matrix",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.6.0,<2.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "rowSums"
         }
       ],
       "params_schema": {
@@ -1526,211 +1217,6 @@
         },
         "additionalProperties": false
       },
-      "parameter_bindings": [
-        {
-          "parameter": "features",
-          "policy": "feature_ids_or_all_v1",
-          "input": "matrix"
-        }
-      ],
-      "cell_selector_axes": [
-        {
-          "parameter": "query_cells",
-          "role": "query",
-          "default_all_cells": false,
-          "include_query_parameter": "include_query"
-        },
-        {
-          "parameter": "candidate_cells",
-          "role": "candidate",
-          "default_all_cells": true,
-          "include_query_parameter": "include_query"
-        }
-      ],
-      "typed_space_reads": [
-        {
-          "name": "query_space",
-          "input": "space",
-          "reader": "read_typed_space",
-          "kind": "space",
-          "role": "query",
-          "selection": {
-            "policy": "parameter_cell_selector_v1",
-            "parameter": "query_cells"
-          },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
-        },
-        {
-          "name": "candidate_space",
-          "input": "space",
-          "reader": "read_typed_space",
-          "kind": "space",
-          "role": "candidate",
-          "selection": {
-            "policy": "parameter_cell_selector_v1",
-            "parameter": "candidate_cells"
-          },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
-        }
-      ],
-      "typed_slice_reads": [
-        {
-          "name": "matrix_chunks",
-          "input": "matrix",
-          "reader": "read_typed_slices",
-          "kind": "matrix",
-          "supported_axes": [
-            "features"
-          ],
-          "chunk_axis": "features",
-          "chunk_size_parameter": "matrix_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once",
-          "empty_selection_policy": "reject",
-          "duplicate_policy": "reject",
-          "selection": {
-            "cells": {
-              "policy": "parameter_ordered_subset_v1",
-              "parameter": "candidate_cells",
-              "unknown": "error",
-              "duplicates": "reject",
-              "order": "parameter_order"
-            },
-            "features": {
-              "policy": "parameter_ordered_subset_v1",
-              "parameter": "features",
-              "unknown": "error",
-              "duplicates": "reject",
-              "order": "parameter_order"
-            }
-          }
-        }
-      ],
-      "dimension_policies": [
-        {
-          "output": "pseudobulk_table",
-          "policy": "authenticated_pseudobulk_v1",
-          "membership_output": "neighbor_distance",
-          "query_space_read": "query_space",
-          "matrix_slice_read": "matrix_chunks",
-          "aggregate_parameter": "aggregate",
-          "zero_neighbor_policy": "zero_rows_forbidden_v1"
-        },
-        {
-          "output": "neighbor_distance",
-          "policy": "authenticated_sparse_membership_v1",
-          "representation": "cell_vector_family",
-          "partner_output": "neighbor_distance",
-          "query_space_read": "query_space",
-          "candidate_space_read": "candidate_space",
-          "k_parameter": "k"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "pseudobulk_table",
-          "category": "terminal_artifact",
-          "kind": "feature_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "pseudobulk_table_id",
-          "required": true,
-          "promotion_group": "knn_pseudobulk",
-          "table_type": "knn_pseudobulk"
-        },
-        {
-          "name": "neighbor_distance",
-          "category": "terminal_artifact",
-          "kind": "cell_vector_family",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "neighbor_distance_id",
-          "required": true,
-          "promotion_group": "knn_pseudobulk",
-          "value_kind": "continuous"
-        }
-      ],
-      "dependencies": [
-        {
-          "requirement_id": "scworkbench_runtime",
-          "kind": "r_package",
-          "name": "scworkbench",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.1.0,<0.2.0"
-          },
-          "disposition": "required",
-          "import_probe": "wb_prim_feature_table"
-        },
-        {
-          "requirement_id": "matrix_runtime",
-          "kind": "r_package",
-          "name": "Matrix",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=1.6.0,<2.0.0"
-          },
-          "disposition": "required",
-          "import_probe": "rowSums"
-        }
-      ],
-      "promotion_closure": {
-        "pseudobulk_table": [
-          "neighbor_distance",
-          "pseudobulk_table"
-        ],
-        "neighbor_distance": [
-          "neighbor_distance",
-          "pseudobulk_table"
-        ]
-      },
-      "replay_equivalence": {
-        "pseudobulk_table": "exact_canonical_value",
-        "neighbor_distance": "exact_canonical_value"
-      },
-      "retained_parameters": [
-        {
-          "name": "matrix_id",
-          "source": "output_meta",
-          "output": "pseudobulk_table",
-          "field": "matrix_id"
-        },
-        {
-          "name": "space_id",
-          "source": "output_meta",
-          "output": "pseudobulk_table",
-          "field": "space_id"
-        },
-        {
-          "name": "n_query",
-          "source": "parameter_count",
-          "parameter": "query_cells"
-        },
-        {
-          "name": "n_candidates",
-          "source": "parameter_count",
-          "parameter": "candidate_cells"
-        },
-        {
-          "name": "n_features",
-          "source": "parameter_count",
-          "parameter": "features"
-        },
-        {
-          "name": "k",
-          "source": "effective_parameter_value",
-          "parameter": "k"
-        },
-        {
-          "name": "aggregate",
-          "source": "effective_parameter_value",
-          "parameter": "aggregate"
-        },
-        {
-          "name": "include_query",
-          "source": "effective_parameter_value",
-          "parameter": "include_query"
-        }
-      ],
       "public_interface": {
         "intent": [
           "pseudobulk",
@@ -1801,6 +1287,119 @@
             "description": "Sparse query-keyed candidate distance family."
           }
         ]
+      },
+      "parameter_bindings": [
+        {
+          "parameter": "features",
+          "policy": "feature_ids_or_all_v1",
+          "input": "matrix"
+        }
+      ],
+      "cell_selector_axes": [
+        {
+          "parameter": "query_cells",
+          "role": "query",
+          "default_all_cells": false,
+          "include_query_parameter": "include_query"
+        },
+        {
+          "parameter": "candidate_cells",
+          "role": "candidate",
+          "default_all_cells": true,
+          "include_query_parameter": "include_query"
+        }
+      ],
+      "space_reads": [
+        {
+          "name": "query_space",
+          "input": "space",
+          "reader": "read_typed_space",
+          "kind": "space",
+          "role": "query",
+          "selection": {
+            "policy": "parameter_cell_selector_v1",
+            "parameter": "query_cells"
+          },
+          "chunk_size_parameter": "space_chunk_size",
+          "call_discipline": "ordered_partition_exactly_once"
+        },
+        {
+          "name": "candidate_space",
+          "input": "space",
+          "reader": "read_typed_space",
+          "kind": "space",
+          "role": "candidate",
+          "selection": {
+            "policy": "parameter_cell_selector_v1",
+            "parameter": "candidate_cells"
+          },
+          "chunk_size_parameter": "space_chunk_size",
+          "call_discipline": "ordered_partition_exactly_once"
+        }
+      ],
+      "dimension_policies": [
+        {
+          "output": "pseudobulk_table",
+          "policy": "authenticated_pseudobulk_v1",
+          "membership_output": "neighbor_distance",
+          "query_space_read": "query_space",
+          "matrix_slice_read": "matrix_chunks",
+          "aggregate_parameter": "aggregate",
+          "zero_neighbor_policy": "zero_rows_forbidden_v1"
+        },
+        {
+          "output": "neighbor_distance",
+          "policy": "authenticated_sparse_membership_v1",
+          "representation": "cell_vector_family",
+          "partner_output": "neighbor_distance",
+          "query_space_read": "query_space",
+          "candidate_space_read": "candidate_space",
+          "k_parameter": "k"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "matrix",
+          "kind": "matrix",
+          "participation": "reference",
+          "reader_name": "matrix_chunks",
+          "read_mode": "ordered_features",
+          "block_size_parameter": "matrix_chunk_size",
+          "feature_selection_parameter": "features",
+          "cell_selection_parameter": "candidate_cells"
+        },
+        {
+          "name": "space",
+          "kind": "space",
+          "participation": "reference"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "pseudobulk_table",
+          "kind": "feature_table",
+          "table_type": "knn_pseudobulk",
+          "feature_associations": {
+            "policy": "supplied",
+            "registry_source": "matrix"
+          }
+        },
+        {
+          "name": "neighbor_distance",
+          "kind": "cell_vector_family",
+          "value_kind": "continuous",
+          "axis_source": "space"
+        }
+      ],
+      "promotion_closure": {
+        "pseudobulk_table": [
+          "pseudobulk_table",
+          "neighbor_distance"
+        ],
+        "neighbor_distance": [
+          "pseudobulk_table",
+          "neighbor_distance"
+        ]
       }
     },
     {
@@ -1809,33 +1408,17 @@
       "title": "Project and reconstruct PCA contrasts",
       "description": "Centered unscaled contrast deltaW and deltaW W-transpose using verified retained PCA sibling artifacts.",
       "runner": ".run_pca_contrast_project",
-      "inputs": [
+      "dependencies": [
         {
-          "name": "contrasts",
-          "kind": "obs_table",
-          "required": true,
-          "alignment": "none",
-          "participation": "reference",
-          "access": "whole_owned_primitive_v1",
-          "reference_policy": "optional_current_provenance_v1"
-        },
-        {
-          "name": "loadings",
-          "kind": "feature_table",
-          "required": true,
-          "alignment": "feature_ordered",
-          "participation": "reference",
-          "access": "whole_owned_primitive_v1",
-          "reference_policy": "current_provenance_bound_v1"
-        },
-        {
-          "name": "fit_summary",
-          "kind": "obs_table",
-          "required": true,
-          "alignment": "none",
-          "participation": "reference",
-          "access": "whole_owned_primitive_v1",
-          "reference_policy": "current_provenance_bound_v1"
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.2,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_obs_table"
         }
       ],
       "params_schema": {
@@ -1881,65 +1464,65 @@
         },
         "additionalProperties": false
       },
+      "inputs": [
+        {
+          "name": "contrasts",
+          "kind": "obs_table",
+          "participation": "reference",
+          "reference_policy": "optional_current_provenance_v1"
+        },
+        {
+          "name": "loadings",
+          "kind": "feature_table",
+          "participation": "reference",
+          "feature_associations": {
+            "policy": "supplied"
+          },
+          "reference_policy": "current_provenance_bound_v1"
+        },
+        {
+          "name": "fit_summary",
+          "kind": "obs_table",
+          "participation": "reference",
+          "reference_policy": "current_provenance_bound_v1"
+        }
+      ],
       "outputs": [
         {
           "name": "scores",
           "kind": "obs_table",
           "table_type": "pca_contrast_scores",
-          "entity_kind": "component_observation",
-          "depends_on": [
-            "contrasts",
-            "loadings",
-            "fit_summary"
-          ]
+          "entity_kind": "component_observation"
         },
         {
           "name": "reconstruction",
           "kind": "obs_table",
           "table_type": "pca_reconstructed_contrasts",
-          "entity_kind": "feature_observation",
-          "depends_on": [
-            "contrasts",
-            "loadings",
-            "fit_summary"
-          ]
+          "entity_kind": "feature_observation"
         },
         {
           "name": "summary",
           "kind": "obs_table",
           "table_type": "pca_contrast_summary",
-          "entity_kind": "fit",
-          "depends_on": [
-            "contrasts",
-            "loadings",
-            "fit_summary"
-          ]
+          "entity_kind": "fit"
         }
       ],
-      "dependencies": [
-        {
-          "requirement_id": "scworkbench_runtime",
-          "kind": "r_package",
-          "name": "scworkbench",
-          "version": {
-            "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.1.2,<0.2.0"
-          },
-          "disposition": "required",
-          "import_probe": "wb_prim_obs_table"
-        }
-      ],
-      "cell_axis_policy": "none",
-      "trust_policy": "stable_foundation_inputs_v1"
+      "promotion_closure": {
+        "scores": [
+          "scores"
+        ],
+        "reconstruction": [
+          "reconstruction"
+        ],
+        "summary": [
+          "summary"
+        ]
+      }
     }
   ],
-  "operation_abis": {
-    "scwbrepresentation::leiden": "3",
-    "scwbrepresentation::pca_fit": "3",
-    "scwbrepresentation::umap_fit": "3",
-    "scwbrepresentation::umap_transform": "3",
-    "scwbrepresentation::knn_neighbors": "3",
-    "scwbrepresentation::knn_pseudobulk": "3",
-    "scwbrepresentation::pca_contrast_project": "5"
-  }
+  "package": {
+    "name": "scwbRepresentation",
+    "version": "0.1.0"
+  },
+  "schema_version": "scworkbench.operation_pack.current"
 }

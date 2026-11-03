@@ -9,9 +9,9 @@
 
 .repr_knn_membership <- function(readers, params, context) {
   query <- .repr_read_space_axis(readers$query_space,
-    context$typed_space_reads$query_space)
+    context$space_reads$query_space)
   candidate <- .repr_read_space_axis(readers$candidate_space,
-    context$typed_space_reads$candidate_space)
+    context$space_reads$candidate_space)
   .repr_assert(ncol(query) == ncol(candidate) && nrow(candidate) > 0L,
     "kNN query and candidate spaces must share dimensions and be nonempty.")
   k <- as.integer(params$k)
@@ -51,17 +51,17 @@
 
 .run_knn_pseudobulk <- function(readers, writers, params, context) {
   rows <- .repr_knn_membership(readers, params, context)
-  features <- as.character(context$typed_slice_reads$matrix_chunks$features)
+  features <- as.character(context$inputs$matrix$features)
   candidates <- as.character(
-    context$typed_slice_reads$matrix_chunks$cells)
+    context$inputs$matrix$cells)
   chunks <- scworkbench::wb_partition_axis(features,
-    as.integer(context$typed_slice_reads$matrix_chunks$requested_chunk_size))
+    as.integer(context$inputs$matrix$requested_chunk_size))
   aggregate <- as.character(params$aggregate)[1]
   blocks <- lapply(chunks, function(feature_ids) {
     matrix <- readers$matrix_chunks(features = feature_ids,
       cells = candidates)$values
     do.call(rbind, lapply(as.character(
-      context$typed_space_reads$query_space$cells), function(query) {
+      context$space_reads$query_space$cells), function(query) {
         neighbor <- rows$cell_id[rows$query_cell_id == query]
         index <- match(neighbor, candidates)
         .repr_assert(!anyNA(index),
@@ -77,7 +77,7 @@
   # Typed matrix reads are feature-chunked, while the public table contract is
   # query-major. Reassemble deterministically after bounded aggregation.
   table <- do.call(rbind, blocks)
-  query_order <- as.character(context$typed_space_reads$query_space$cells)
+  query_order <- as.character(context$space_reads$query_space$cells)
   table <- table[order(match(table$query_cell_id, query_order),
     match(table$feature_id, features), method = "radix"), , drop = FALSE]
   rownames(table) <- NULL
