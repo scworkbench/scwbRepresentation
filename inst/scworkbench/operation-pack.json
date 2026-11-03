@@ -375,8 +375,7 @@
           "policy": "authenticated_add_or_replace_v1",
           "target_kind": "space",
           "target_id_parameter": "space_id_out",
-          "overwrite_parameter": "overwrite",
-          "transaction_scope": "promotion_group_v1"
+          "overwrite_parameter": "overwrite"
         }
       ],
       "dimension_policies": [
@@ -672,8 +671,7 @@
           "model_binding": {
             "source": "sibling_output",
             "name": "model"
-          },
-          "transaction_scope": "promotion_group_v1"
+          }
         }
       ],
       "inputs": [
@@ -834,13 +832,10 @@
         {
           "name": "fitted_model",
           "input": "model",
-          "reader": "read_contained_model_payload",
           "engine": "uwot",
           "model_type": "uwot_umap",
           "source_space_input": "in_space",
-          "dimensions_parameter": "dims",
-          "access": "verified_private_copy_read_only_v1",
-          "call_discipline": "exactly_once"
+          "dimensions_parameter": "dims"
         }
       ],
       "publication_policies": [
@@ -857,8 +852,7 @@
           "model_binding": {
             "source": "input",
             "name": "model"
-          },
-          "transaction_scope": "promotion_group_v1"
+          }
         }
       ],
       "inputs": [
@@ -1036,28 +1030,22 @@
         {
           "name": "query_space",
           "input": "space",
-          "reader": "read_typed_space",
-          "kind": "space",
           "role": "query",
           "selection": {
             "policy": "parameter_cell_selector_v1",
             "parameter": "query_cells"
           },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
+          "chunk_size_parameter": "space_chunk_size"
         },
         {
           "name": "candidate_space",
           "input": "space",
-          "reader": "read_typed_space",
-          "kind": "space",
           "role": "candidate",
           "selection": {
             "policy": "parameter_cell_selector_v1",
             "parameter": "candidate_cells"
           },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
+          "chunk_size_parameter": "space_chunk_size"
         }
       ],
       "dimension_policies": [
@@ -1313,28 +1301,22 @@
         {
           "name": "query_space",
           "input": "space",
-          "reader": "read_typed_space",
-          "kind": "space",
           "role": "query",
           "selection": {
             "policy": "parameter_cell_selector_v1",
             "parameter": "query_cells"
           },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
+          "chunk_size_parameter": "space_chunk_size"
         },
         {
           "name": "candidate_space",
           "input": "space",
-          "reader": "read_typed_space",
-          "kind": "space",
           "role": "candidate",
           "selection": {
             "policy": "parameter_cell_selector_v1",
             "parameter": "candidate_cells"
           },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
+          "chunk_size_parameter": "space_chunk_size"
         }
       ],
       "dimension_policies": [
