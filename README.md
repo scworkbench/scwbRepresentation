@@ -29,3 +29,18 @@ sources, original numerical controls and real promotion. The old manifest/captur
 scripts and executable historical receipt/derived-echo/byte-oracle tests retire;
 their exact originals remain in Git. Historical fixture data remain for scientific
 reference. No older ABI facade, compatibility adapter or model format is added.
+# Completed PCA sibling contract (0.1.1)
+
+Requires scworkbench 0.1.6. PCA contrast projection accepts completed staged or
+retained loadings/fit-summary siblings from one authenticated native producer
+and invocation scope. Source, fitted-space, full axis, centering/unscaled and
+orthonormality checks remain mandatory; no numerical calculation changed.
+
+This deliberately changes the output contract: scores/reconstruction/summary
+metadata no longer duplicates fit_run_id, fit_snapshot_id, fit_run_identity,
+loadings_artifact_id or fit_summary_artifact_id; the summary table also omits
+the four occurrence-id columns. Genuine producer relationships remain in core
+invocation/DAG/provenance records. Logical matrix/space linkage, scientific
+axes/labels/values and settings remain. Existing exact comparison applies to
+new outputs without a new identity scheme or relaxed policy. Historical mixed
+outputs/receipts are preserved and are not upgraded by this change.

@@ -1388,7 +1388,7 @@
       "name": "pca_contrast_project",
       "qualified_name": "scwbrepresentation::pca_contrast_project",
       "title": "Project and reconstruct PCA contrasts",
-      "description": "Centered unscaled contrast deltaW and deltaW W-transpose using verified retained PCA sibling artifacts.",
+      "description": "Centered unscaled contrast deltaW and deltaW W-transpose using verified completed staged or retained PCA sibling outputs.",
       "runner": ".run_pca_contrast_project",
       "dependencies": [
         {
@@ -1460,13 +1460,13 @@
           "feature_associations": {
             "policy": "supplied"
           },
-          "reference_policy": "current_provenance_bound_v1"
+          "reference_policy": "completed_producer_bound_v1"
         },
         {
           "name": "fit_summary",
           "kind": "obs_table",
           "participation": "reference",
-          "reference_policy": "current_provenance_bound_v1"
+          "reference_policy": "completed_producer_bound_v1"
         }
       ],
       "outputs": [
@@ -1504,7 +1504,7 @@
   ],
   "package": {
     "name": "scwbRepresentation",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "schema_version": "scworkbench.operation_pack.current"
 }

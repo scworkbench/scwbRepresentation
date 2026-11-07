@@ -1,7 +1,7 @@
-# This contract accepts retained PCA sibling artifacts, not anonymous loadings.
+# Completed staged or retained PCA siblings require their actual same producer.
 .repr_pca_association <- function(loadings, summary, left, right) {
-  .repr_assert(identical(left$status,'verified') && identical(right$status,'verified'),
-    'PCA contrast projection requires verified retained fit artifacts.')
+  .repr_assert(left$status %in% c('verified','verified_staged') && identical(left$status,right$status),
+    'PCA contrast projection requires verified completed fit outputs.')
   .repr_assert(!is.null(left$producer_occurrence) && !is.null(left$source_scope_identity) &&
     identical(left$producer_occurrence,right$producer_occurrence) &&
     identical(left$source_scope_identity,right$source_scope_identity) &&
@@ -54,12 +54,10 @@
     identical(lf[[1]]$source_content_identity,rf[[1]]$source_content_identity),
     'The actual fitted space association must remain current and identical for both artifacts.')
   .repr_assert(!is.null(left$producer_occurrence$source_run_id) &&
-    !is.null(left$producer_occurrence$source_snapshot_id),'Verified producer occurrence fields are unavailable.')
-  list(W=W,component_index=indices,source_run_id=left$producer_occurrence$source_run_id,
-    source_snapshot_id=left$producer_occurrence$source_snapshot_id,
-    source_run_identity=left$source_run_identity,
-    loadings_artifact_id=left$artifact_id,summary_artifact_id=right$artifact_id,
-    matrix_id=s$matrix_id[[1]],space_id=s$space_id[[1]])
+    (if(left$status=='verified') !is.null(left$producer_occurrence$source_snapshot_id) else
+      !is.null(left$producer_occurrence$source_transition_id) && !is.null(left$source_receipt_identity)),
+    'Verified completed producer occurrence fields are unavailable.')
+  list(W=W,component_index=indices,matrix_id=s$matrix_id[[1]],space_id=s$space_id[[1]])
 }
 
 .repr_pca_delta <- function(delta,W,chunk_size) {
@@ -109,9 +107,7 @@
   delta <- matrix(0,length(observations),length(features),dimnames=list(observations,features))
   delta[cbind(match(observation,observations),match(feature,features))] <- value
   result <- .repr_pca_delta(delta,W,params$chunk_size)
-  meta <- list(mode=params$mode,fit_run_id=fit$source_run_id,fit_snapshot_id=fit$source_snapshot_id,
-    fit_run_identity=fit$source_run_identity,loadings_artifact_id=fit$loadings_artifact_id,
-    fit_summary_artifact_id=fit$summary_artifact_id,matrix_id=fit$matrix_id,space_id=fit$space_id,
+  meta <- list(mode=params$mode,matrix_id=fit$matrix_id,space_id=fit$space_id,
     features=rownames(W),components=colnames(W),center_cancels=TRUE,scale_applied=FALSE)
   score_table <- data.frame(component=rep(colnames(W),each=length(observations)),
     component_index=rep(fit$component_index[match(colnames(W),colnames(fit$W))],each=length(observations)),
@@ -122,9 +118,7 @@
     table_type='pca_contrast_scores',entity_kind='component_observation',meta=meta))
   writers$write_terminal_primitive('reconstruction',scworkbench::wb_prim_obs_table(reconstruction,
     table_type='pca_reconstructed_contrasts',entity_kind='feature_observation',meta=meta))
-  info <- data.frame(fit_run_id=fit$source_run_id,fit_snapshot_id=fit$source_snapshot_id,
-    loadings_artifact_id=fit$loadings_artifact_id,fit_summary_artifact_id=fit$summary_artifact_id,
-    matrix_id=fit$matrix_id,space_id=fit$space_id,n_features=nrow(W),n_components=ncol(W),
+  info <- data.frame(matrix_id=fit$matrix_id,space_id=fit$space_id,n_features=nrow(W),n_components=ncol(W),
     n_observations=length(observations),chunk_size=params$chunk_size,
     max_arithmetic_block_elements=min(params$chunk_size,length(observations))*(2*nrow(W)+ncol(W)),
     mode=params$mode,center_cancels=TRUE,scale_applied=FALSE,stringsAsFactors=FALSE)
