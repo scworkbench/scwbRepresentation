@@ -1,7 +1,7 @@
 Package: scwbRepresentation
 Type: Package
 Title: Provisional Representation Operations for scworkbench
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: person("Hendrik A.", "de Weerd", role = c("aut", "cre"), email = "dirkdeweerd.work@gmail.com")
 Description: Explicitly activated current-contract operation pack containing
     bounded Leiden clustering, parameter-axis-authenticated PCA, and

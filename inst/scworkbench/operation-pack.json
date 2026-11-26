@@ -910,6 +910,17 @@
           },
           "disposition": "required",
           "import_probe": "wb_prim_cell_vector_family"
+        },
+        {
+          "requirement_id": "rann_runtime",
+          "kind": "r_package",
+          "name": "RANN",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=2.6.0,<3.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "nn2"
         }
       ],
       "params_schema": {
@@ -957,6 +968,20 @@
             "default": 1024,
             "minimum": 1,
             "maximum": 1000000
+          },
+          "backend": {
+            "type": "string",
+            "default": "brute_force",
+            "enum": [
+              "rann_exact",
+              "brute_force"
+            ]
+          },
+          "query_chunk_size": {
+            "type": "integer",
+            "default": 1024,
+            "minimum": 1,
+            "maximum": 1000000
           }
         },
         "additionalProperties": false
@@ -999,6 +1024,16 @@
             "name": "space_chunk_size",
             "type": "int",
             "help": "kNN space_chunk_size parameter."
+          },
+          {
+            "name": "backend",
+            "type": "choice",
+            "help": "kNN backend parameter."
+          },
+          {
+            "name": "query_chunk_size",
+            "type": "int",
+            "help": "kNN query_chunk_size parameter."
           }
         ],
         "outputs": [
@@ -1504,7 +1539,7 @@
   ],
   "package": {
     "name": "scwbRepresentation",
-    "version": "0.1.1"
+    "version": "0.1.2"
   },
   "schema_version": "scworkbench.operation_pack.current"
 }

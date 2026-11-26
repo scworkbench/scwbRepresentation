@@ -44,3 +44,40 @@ invocation/DAG/provenance records. Logical matrix/space linkage, scientific
 axes/labels/values and settings remain. Existing exact comparison applies to
 new outputs without a new identity scheme or relaxed policy. Historical mixed
 outputs/receipts are preserved and are not upgraded by this change.
+
+## Explicit exact RANN neighbors (0.1.2)
+
+`knn_neighbors` accepts `backend = "rann_exact"` and a positive
+`query_chunk_size` (default 1024). Its default remains `"brute_force"`;
+`knn_pseudobulk` is unchanged. RANN searches with `eps = 0`; distances are
+recomputed with the existing Euclidean arithmetic and ordered by distance then
+supplied candidate order. A tie at the retained boundary triggers a complete
+candidate scan for that query to preserve the deterministic ordering.
+
+The Bdev consumer must request the backend explicitly, preserving its frozen
+20-dimensional reference coordinates and its configured candidate/query axes:
+
+```r
+result <- wb_session_run_op(session, bundle,
+  "scwbrepresentation::knn_neighbors", inputs = list(
+    space = union_space_id, query_cells = query_cells,
+    candidate_cells = reference_cells, k = 30L,
+    include_query = FALSE, backend = "rann_exact",
+    query_chunk_size = 1024L, space_chunk_size = 1024L,
+    min_cells = 1L))
+```
+
+`30L` is the frozen consumer's primary k. A later calibrated mapping call may
+require a larger maximum k; the controller must pass that calibrated value.
+This addition does not refit the frozen reference or change support gates or
+UMAP placement. RANN was already in this package's Imports. The current SDK
+requires its R package dependency declaration to be unconditional; the optional
+backend selection happens in the runner. No conditional legacy ABI field is
+retained.
+
+Ported from Johanna Tingvall-Gustafsson's collaborator commit
+`c49da6aea8fcb8ace7a2ee36d51dc754d1fdac78`, adapted to current SDK readers and
+with the established default retained. Focused tests cover the original literal
+neighbor/pseudobulk oracle, tie and chunk-size parity, public dispatch, rejection
+without logical residue, promotion and read-only reopen. These are small-fixture
+checks, without a Bdev-scale performance claim.

@@ -1,0 +1,32 @@
+test_representation_rann_exact_oracle <- function() {
+  ns<-asNamespace('scwbRepresentation'); brute<-get('.repr_knn_brute_force',ns);rann<-get('.repr_knn_rann_exact',ns)
+  candidate<-rbind(z=c(0,0),a=c(0,0),y=c(1,0),b=c(-1,0),x=c(0,1),c=c(0,-1))
+  query<-rbind(q2=c(0,0),q1=c(.2,.3))
+  for(k in c(1L,2L,3L,6L,10L))for(chunk in c(1L,2L,5L))stopifnot(identical(brute(query,candidate,k),rann(query,candidate,k,chunk)))
+  stopifnot(identical(rann(query['q2',,drop=FALSE],candidate,3L,1L)$cell_id,c('z','a','y')))
+  set.seed(2718)
+  for(i in 1:20){candidate<-matrix(rnorm(21*4),21,dimnames=list(paste0('c',1:21),NULL));query<-matrix(rnorm(5*4),5,dimnames=list(paste0('q',1:5),NULL));k<-as.integer(i%%21+1L);stopifnot(identical(brute(query,candidate,k),rann(query,candidate,k,2L)))}
+  TRUE
+}
+
+test_representation_rann_public_retained <- function() {
+  cells<-c('q2','z','q1','a','y','b','x','c')
+  coords<-rbind(q2=c(0,0),z=c(0,0),q1=c(.2,.3),a=c(0,0),y=c(1,0),b=c(-1,0),x=c(0,1),c=c(0,-1))
+  f<-representation_test_fixture('rann-public',cells,coordinates=coords);b<-f$bundle
+  on.exit(representation_close_fixture(f))
+  args<-list(space='latent',query_cells=c('q2','q1'),candidate_cells=c('z','a','y','b','x','c'),k=3L,include_query=FALSE,space_chunk_size=2L)
+  baseline<-representation_run(b,'knn_neighbors',args)
+  explicit<-representation_run(b,'knn_neighbors',c(args,list(backend='brute_force',query_chunk_size=1L)))
+  accelerated<-representation_run(b,'knn_neighbors',c(args,list(backend='rann_exact',query_chunk_size=1L)))
+  stopifnot(identical(baseline$run$params$backend,'brute_force'),identical(accelerated$run$params$backend,'rann_exact'))
+  for(name in c('neighbors','neighbor_distance'))stopifnot(identical(baseline$run$outputs[[name]],explicit$run$outputs[[name]]),identical(baseline$run$outputs[[name]],accelerated$run$outputs[[name]]))
+  table<-accelerated$run$outputs$neighbors$table
+  stopifnot(identical(table$cell_id[table$query_cell_id=='q2'],c('z','a','y')),identical(table$distance[table$query_cell_id=='q2'],c(0,0,1)),identical(table$query_cell_id,rep(c('q2','q1'),each=3L)))
+  for(change in list(list(backend='unknown'),list(query_chunk_size=0L))){before<-wb_operation_pack_sdk_state(b);bad<-tryCatch(representation_run(b,'knn_neighbors',modifyList(args,change)),error=identity);stopifnot(inherits(bad,'error'),identical(before,wb_operation_pack_sdk_state(b)))}
+  p<-representation_promote(b,accelerated);id<-p$promoted$artifact_id[p$promoted$output=='neighbors'];stopifnot(length(id)==1L)
+  wb_session_discard(baseline$session);wb_session_discard(explicit$session);wb_session_discard(accelerated$session)
+  stopifnot(wb_finalize_recipient_bundle(b)$ready);wb_close_bundle(b)
+  reopened<-wb_open_bundle(f$root,read_only=TRUE);on.exit(wb_close_bundle(reopened),add=TRUE)
+  stopifnot(identical(wb_art_load(reopened,id)$table,table),!is.null(wb_prov_run_details(reopened,accelerated$run$run_id)))
+  TRUE
+}
