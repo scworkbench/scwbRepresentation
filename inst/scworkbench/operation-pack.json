@@ -518,10 +518,21 @@
           "name": "uwot",
           "version": {
             "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.2.0,<1.0.0"
+            "specifier": ">=0.2.1,<1.0.0"
           },
           "disposition": "required",
           "import_probe": "umap"
+        },
+        {
+          "requirement_id": "rnndescent_runtime",
+          "kind": "r_package",
+          "name": "rnndescent",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "rnnd_knn"
         }
       ],
       "params_schema": {
@@ -569,8 +580,7 @@
             "default": "nndescent",
             "enum": [
               "nndescent",
-              "annoy",
-              "fnn"
+              "annoy"
             ]
           },
           "spread": {
@@ -601,7 +611,7 @@
           {
             "name": "dims",
             "type": "list",
-            "help": "UMAP fit dims parameter."
+            "help": "Ordered source dimensions to fit. If omitted, use every source dimension in its registered order."
           },
           {
             "name": "space_id_out",
@@ -626,7 +636,7 @@
           {
             "name": "nn_method",
             "type": "choice",
-            "help": "UMAP fit nn_method parameter."
+            "help": "Nearest-neighbor backend for a reusable model. The default nndescent uses the required rnndescent package. Annoy uses uwot and its Annoy dependency."
           },
           {
             "name": "spread",
@@ -740,7 +750,7 @@
           "name": "uwot",
           "version": {
             "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.2.0,<1.0.0"
+            "specifier": ">=0.2.1,<1.0.0"
           },
           "disposition": "required",
           "import_probe": "umap"
@@ -797,7 +807,7 @@
           {
             "name": "dims",
             "type": "list",
-            "help": "Selected dimensions."
+            "help": "Exact ordered source dimensions used at fit. If omitted, use every query-space dimension in its registered order, which must match the fitted dimensions. The projected coordinate columns are x and y."
           },
           {
             "name": "space_id_out",

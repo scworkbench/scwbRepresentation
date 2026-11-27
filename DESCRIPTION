@@ -11,6 +11,7 @@ Description: Explicitly activated current-contract operation pack containing
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
-Imports: scworkbench (>= 0.1.6), igraph, irlba, Matrix, RANN, stats, uwot
-Suggests: DBI, digest, fs, jsonlite, rnndescent, FNN
+Imports: scworkbench (>= 0.1.6), igraph, irlba, Matrix, RANN,
+    rnndescent (>= 0.2.0), stats, uwot (>= 0.2.1)
+Suggests: DBI, digest, fs, jsonlite
 RoxygenNote: 7.3.3

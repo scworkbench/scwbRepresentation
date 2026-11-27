@@ -1,11 +1,9 @@
 .repr_umap_preflight <- function(method) {
   method <- as.character(method %||% "nndescent")[1]
-  .repr_assert(method %in% c("nndescent", "annoy", "fnn"),
+  .repr_assert(method %in% c("nndescent", "annoy"),
     "umap_fit: unsupported nn_method")
   if (identical(method, "nndescent"))
     .repr_require("rnndescent", "UMAP nndescent neighbor search")
-  if (identical(method, "fnn"))
-    .repr_require("FNN", "UMAP FNN neighbor search")
   method
 }
 
