@@ -6,8 +6,7 @@ Authors@R: person("Hendrik A.", "de Weerd", role = c("aut", "cre"), email = "dir
 Description: Explicitly activated current-contract operation pack containing
     bounded Leiden clustering, parameter-axis-authenticated PCA, and
     contained-model UMAP fit and transform operations, and authenticated sparse
-    kNN neighbor and pseudobulk operations for scworkbench. It is not a
-    standard-profile dependency.
+    kNN neighbor and pseudobulk operations for scworkbench.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
