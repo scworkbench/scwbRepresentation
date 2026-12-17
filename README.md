@@ -85,3 +85,23 @@ with the established default retained. Focused tests cover the original literal
 neighbor/pseudobulk oracle, tie and chunk-size parity, public dispatch, rejection
 without logical residue, promotion and read-only reopen. These are small-fixture
 checks, without a Bdev-scale performance claim.
+
+## Executable operation examples
+
+* [embeddings.R](inst/examples/embeddings.R) — Fit PCA, project contrasts, cluster cells, draw a UMAP, project again and aggregate separate query and reference populations.
+
+Each script creates a temporary bundle. The small datasets and computation
+budgets demonstrate the interfaces. Choose settings appropriate to the
+scientific question before analyzing real data.
+
+After installing the pack and its dependencies, run an example from the
+repository root in a fresh process.
+
+```sh
+Rscript --vanilla inst/examples/embeddings.R
+```
+
+The [operation index](inst/scworkbench/examples.tsv) links every operation
+to its installed example. With this pack active, use
+`wb$guide("scwbrepresentation::leiden")` in scwbClient to see the call template,
+argument guidance and installed script path.

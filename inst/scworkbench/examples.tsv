@@ -1,0 +1,8 @@
+operation	file	arguments
+scwbrepresentation::leiden	embeddings.R	-
+scwbrepresentation::pca_fit	embeddings.R	-
+scwbrepresentation::umap_fit	embeddings.R	space_id_out
+scwbrepresentation::umap_transform	embeddings.R	space_id_out
+scwbrepresentation::knn_neighbors	embeddings.R	-
+scwbrepresentation::knn_pseudobulk	embeddings.R	-
+scwbrepresentation::pca_contrast_project	embeddings.R	-

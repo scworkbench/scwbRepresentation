@@ -7,7 +7,7 @@
       "name": "leiden",
       "qualified_name": "scwbrepresentation::leiden",
       "title": "Leiden clustering",
-      "description": "Graph clustering on a kNN graph derived from an embedding space.",
+      "description": "Construct a nearest-neighbor graph from an embedding and optimize Leiden modularity. For an existing graph use graph_communities.",
       "runner": ".run_leiden",
       "dependencies": [
         {
@@ -102,32 +102,32 @@
           {
             "name": "dims",
             "type": "list",
-            "help": "Leiden dims parameter."
+            "help": "One-based coordinate indices to use from the input space. Match the fitted dimension order when projecting."
           },
           {
             "name": "k",
             "type": "int",
-            "help": "Leiden k parameter."
+            "help": "Number of nearest neighbors used to construct the undirected graph from the selected embedding dimensions."
           },
           {
             "name": "resolution",
             "type": "dbl",
-            "help": "Leiden resolution parameter."
+            "help": "Modularity resolution for Leiden clustering. Higher values tend to favor smaller communities."
           },
           {
             "name": "n_iterations",
             "type": "int",
-            "help": "Leiden n_iterations parameter."
+            "help": "Number of Leiden iterations used to optimize modularity."
           },
           {
             "name": "seed",
             "type": "int",
-            "help": "Leiden seed parameter."
+            "help": "Random seed for reproducible sampling or initialization under the same runtime."
           },
           {
             "name": "weight",
             "type": "bool",
-            "help": "Leiden weight parameter."
+            "help": "Weight edges by 1/(1 + Euclidean distance). FALSE gives every edge the same strength."
           }
         ],
         "outputs": [
@@ -274,62 +274,62 @@
           {
             "name": "feature_ids",
             "type": "string_vec",
-            "help": "PCA feature_ids parameter."
+            "help": "Explicit matrix rows for PCA. Use only one source of feature selection."
           },
           {
             "name": "n_components",
             "type": "int",
-            "help": "PCA n_components parameter."
+            "help": "Number of principal components to estimate. Choose fewer than the smaller matrix dimension."
           },
           {
             "name": "center",
             "type": "bool",
-            "help": "PCA center parameter."
+            "help": "Subtract the mean of each feature before computing the principal components."
           },
           {
             "name": "scale",
             "type": "bool",
-            "help": "PCA scale parameter."
+            "help": "Divide centered features by their standard deviations. Disable for projection of unscaled contrasts."
           },
           {
             "name": "backend",
             "type": "choice",
-            "help": "PCA backend parameter."
+            "help": "Choose truncated PCA with irlba or dense decomposition with prcomp."
           },
           {
             "name": "seed",
             "type": "int",
-            "help": "PCA seed parameter."
+            "help": "Random seed for reproducible sampling or initialization under the same runtime."
           },
           {
             "name": "space_id_out",
             "type": "string",
-            "help": "PCA space_id_out parameter."
+            "help": "Identifier for the derived cell embedding. Use a distinct name to keep parallel results."
           },
           {
             "name": "overwrite",
             "type": "bool",
-            "help": "PCA overwrite parameter."
+            "help": "Permit replacement of an existing output with the requested identifier where supported."
           },
           {
             "name": "max_dense_gb",
             "type": "dbl",
-            "help": "PCA max_dense_gb parameter."
+            "help": "Memory guard in gigabytes for materializing the selected dense matrix."
           },
           {
             "name": "chunk_size",
             "type": "int",
-            "help": "PCA chunk_size parameter."
+            "help": "Number of feature rows read per block. Reduce this to limit working memory across many cells."
           }
         ],
         "outputs": [
           {
             "name": "space",
-            "description": "PCA space output."
+            "description": "Principal component scores by cell, suitable for building a neighbor graph or fitting UMAP."
           },
           {
             "name": "loadings",
-            "description": "PCA loadings output."
+            "description": "Feature contributions to each principal component. Pair with the fit summary to project contrasts."
           },
           {
             "name": "variance",
@@ -337,7 +337,7 @@
           },
           {
             "name": "fit_summary",
-            "description": "PCA fit settings, constant-feature filtering and explicit returned-fit, retained-component and fitted-input variance denominators."
+            "description": "Feature count, centering and scaling settings needed to interpret or reuse the PCA loadings."
           }
         ]
       },
@@ -616,22 +616,22 @@
           {
             "name": "space_id_out",
             "type": "string",
-            "help": "UMAP fit space_id_out parameter."
+            "help": "Identifier for the derived cell embedding. Use a distinct name to keep parallel results."
           },
           {
             "name": "n_neighbors",
             "type": "int",
-            "help": "UMAP fit n_neighbors parameter."
+            "help": "Number of neighbors used to represent local structure. Larger neighborhoods emphasize broader relationships."
           },
           {
             "name": "min_dist",
             "type": "dbl",
-            "help": "UMAP fit min_dist parameter."
+            "help": "Controls how tightly UMAP can pack nearby points relative to spread."
           },
           {
             "name": "metric",
             "type": "string",
-            "help": "UMAP fit metric parameter."
+            "help": "Distance between cells in the input coordinates used to build the UMAP neighborhood graph."
           },
           {
             "name": "nn_method",
@@ -641,22 +641,22 @@
           {
             "name": "spread",
             "type": "dbl",
-            "help": "UMAP fit spread parameter."
+            "help": "Distance scale of the embedded point distribution. Interpret min_dist relative to this value."
           },
           {
             "name": "seed",
             "type": "int",
-            "help": "UMAP fit seed parameter."
+            "help": "Random seed for reproducible sampling or initialization under the same runtime."
           }
         ],
         "outputs": [
           {
             "name": "model",
-            "description": "Contained loadable uwot model reference."
+            "description": "Reusable UMAP transform tied to the input dimensions and fitted display coordinates."
           },
           {
             "name": "space_2d",
-            "description": "Fitted UMAP coordinates."
+            "description": "Two-dimensional cell coordinates for display. Keep the paired model to project additional cells."
           }
         ]
       },
@@ -1013,37 +1013,37 @@
           {
             "name": "query_cells",
             "type": "cell_ids_or_set",
-            "help": "kNN query_cells parameter."
+            "help": "Explicit cell IDs or a named set such as set:query for which to find neighbors."
           },
           {
             "name": "candidate_cells",
             "type": "cell_ids_or_set",
-            "help": "kNN candidate_cells parameter."
+            "help": "Eligible neighbor IDs or set:<name>. Ensure candidates remain after query exclusion."
           },
           {
             "name": "k",
             "type": "int",
-            "help": "kNN k parameter."
+            "help": "Number of neighbors per query cell. Ensure the eligible candidate population is large enough."
           },
           {
             "name": "include_query",
             "type": "bool",
-            "help": "kNN include_query parameter."
+            "help": "FALSE removes every query cell from the candidate pool, including potential neighbors of other queries. Identical sets leave no candidates."
           },
           {
             "name": "space_chunk_size",
             "type": "int",
-            "help": "kNN space_chunk_size parameter."
+            "help": "Number of embedding rows to read per block. Smaller blocks reduce peak memory."
           },
           {
             "name": "backend",
             "type": "choice",
-            "help": "kNN backend parameter."
+            "help": "Choose exhaustive distance evaluation or the exact RANN search implementation."
           },
           {
             "name": "query_chunk_size",
             "type": "int",
-            "help": "kNN query_chunk_size parameter."
+            "help": "Number of query cells processed together. Reduce to bound distance or membership buffers."
           }
         ],
         "outputs": [
@@ -1272,42 +1272,42 @@
           {
             "name": "query_cells",
             "type": "cell_ids_or_set",
-            "help": "kNN pseudobulk query_cells parameter."
+            "help": "Explicit cell IDs or a named set such as set:query for which to find neighbors."
           },
           {
             "name": "candidate_cells",
             "type": "cell_ids_or_set",
-            "help": "kNN pseudobulk candidate_cells parameter."
+            "help": "Eligible neighbor IDs or set:<name>. Ensure candidates remain after query exclusion."
           },
           {
             "name": "k",
             "type": "int",
-            "help": "kNN pseudobulk k parameter."
+            "help": "Number of neighbors per query cell. Ensure the eligible candidate population is large enough."
           },
           {
             "name": "include_query",
             "type": "bool",
-            "help": "kNN pseudobulk include_query parameter."
+            "help": "FALSE removes every query cell from the candidate pool, including potential neighbors of other queries. Identical sets leave no candidates."
           },
           {
             "name": "space_chunk_size",
             "type": "int",
-            "help": "kNN pseudobulk space_chunk_size parameter."
+            "help": "Number of embedding rows to read per block. Smaller blocks reduce peak memory."
           },
           {
             "name": "features",
             "type": "string_vec",
-            "help": "kNN pseudobulk features parameter."
+            "help": "Feature IDs to evaluate from the selected matrix. Use the same identifier convention as its row names."
           },
           {
             "name": "aggregate",
             "type": "choice",
-            "help": "kNN pseudobulk aggregate parameter."
+            "help": "Combine neighboring feature values by summing or averaging them for each query."
           },
           {
             "name": "matrix_chunk_size",
             "type": "int",
-            "help": "kNN pseudobulk matrix_chunk_size parameter."
+            "help": "Block size for reading matrix values during neighborhood aggregation."
           }
         ],
         "outputs": [
@@ -1543,6 +1543,76 @@
         ],
         "summary": [
           "summary"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "pca",
+          "contrast",
+          "project"
+        ],
+        "inputs": [
+          {
+            "name": "contrasts",
+            "label": "Contrasts",
+            "help": "Long table with one numeric contrast per feature and observation pair."
+          },
+          {
+            "name": "loadings",
+            "label": "Loadings",
+            "help": "Loading table from a completed centered, unscaled PCA fit. Use the matching fit_summary."
+          },
+          {
+            "name": "fit_summary",
+            "label": "Fit summary",
+            "help": "Summary from the same PCA run as loadings. The fit must use center TRUE and scale FALSE."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "feature_col",
+            "type": "string",
+            "help": "Column containing feature identifiers matching the matrix or loading rows."
+          },
+          {
+            "name": "observation_col",
+            "type": "string",
+            "help": "Column identifying which contrast or observation each value belongs to."
+          },
+          {
+            "name": "value_col",
+            "type": "string",
+            "help": "Column containing the numeric feature difference for each observation."
+          },
+          {
+            "name": "mode",
+            "type": "choice",
+            "help": "Interpret values as differences in the original unscaled feature units for a centered PCA."
+          },
+          {
+            "name": "components",
+            "type": "string_vec",
+            "help": "Subset of fitted principal components to retain when projecting and reconstructing differences."
+          },
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Number of observations projected together in each multiplication block."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "scores",
+            "description": "Principal component coordinates for each input contrast."
+          },
+          {
+            "name": "reconstruction",
+            "description": "Feature differences recovered from the selected principal components for each contrast."
+          },
+          {
+            "name": "summary",
+            "description": "Projection dimensions and arithmetic block sizes for checking the reconstruction."
+          }
         ]
       }
     }
