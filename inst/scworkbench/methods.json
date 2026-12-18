@@ -1,0 +1,35 @@
+{
+  "scwbrepresentation::leiden": {
+    "purpose": "Partition cells by connectivity in a selected embedding.",
+    "assumptions": "Supply a space with unique cell identifiers and at least two cells. Select dimensions with comparable scales.",
+    "algorithm": "RANN::nn2 on selected dimensions followed by igraph::cluster_leiden with modularity, the given resolution and iteration count.",
+    "definition": "Request min(k + 1, cell count) Euclidean neighbors per cell. Drop the first match and remaining self-edges. Keep the union of directed pairs as unique undirected edges. With weight = TRUE use 1 / (1 + distance).",
+    "outputs": "clusters is a categorical cell vector. Label numbers are arbitrary.",
+    "computation": "Build a new graph in memory on CPU for each call. Calling knn_neighbors first repeats neighbor search.",
+    "reproducibility": "The seed controls Leiden. Record RANN and igraph versions and cell ordering.",
+    "compatibility": "This operation accepts a space and returns labels only. For an existing graph inspect graph_communities in scwbNetworks and verify its objective and weighting.",
+    "limitations": "Tied coordinates may change which neighbors are retained when the first match is dropped.",
+    "references": "RANN::nn2 and igraph::cluster_leiden documentation.",
+    "capabilities": {
+      "objective": "modularity",
+      "graph_reuse": "false",
+      "distance": "euclidean"
+    }
+  },
+  "scwbrepresentation::knn_neighbors": {
+    "purpose": "Find candidate cells closest to each query cell.",
+    "assumptions": "Query and candidate cells share an embedding. By default every query cell is excluded from all candidate sets. Identical sets then leave no candidates.",
+    "algorithm": "Use brute_force or RANN::nn2 with eps = 0. For a boundary tie the RANN backend recomputes distances to all candidates.",
+    "definition": "Rank by Euclidean distance across the supplied coordinates, then candidate order. Return at most k neighbors per query.",
+    "outputs": "neighbors contains query_cell_id, neighbor_rank, cell_id and distance. neighbor_distance is a cell vector family keyed by query.",
+    "computation": "Both coordinate arrays are assembled in memory. The RANN backend batches queries on CPU.",
+    "reproducibility": "Keep candidate order fixed to reproduce tie breaking. No random sampling.",
+    "compatibility": "The directed membership table differs from an undirected weighted graph. The embedding-based Leiden operation rebuilds neighbors independently.",
+    "limitations": "With include_query = TRUE a query can be its own neighbor. Remove self-matches explicitly when required.",
+    "references": "RANN documentation for nn2.",
+    "capabilities": {
+      "distance": "euclidean",
+      "tie_break": "candidate_order"
+    }
+  }
+}
