@@ -7,7 +7,7 @@
       "name": "leiden",
       "qualified_name": "scwbrepresentation::leiden",
       "title": "Leiden clustering",
-      "description": "Construct a nearest-neighbor graph from an embedding and optimize Leiden modularity. For an existing graph use graph_communities.",
+      "description": "Deprecated. Use knn_neighbors, graph_from_neighbors, graph_communities and communities_to_cells to retain a reusable graph. This legacy operation clusters an embedding directly.",
       "runner": ".run_leiden",
       "dependencies": [
         {

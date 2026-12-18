@@ -7,14 +7,25 @@
     "outputs": "clusters is a categorical cell vector. Label numbers are arbitrary.",
     "computation": "Build a new graph in memory on CPU for each call. Calling knn_neighbors first repeats neighbor search.",
     "reproducibility": "The seed controls Leiden. Record RANN and igraph versions and cell ordering.",
-    "compatibility": "This operation accepts a space and returns labels only. For an existing graph inspect graph_communities in scwbNetworks and verify its objective and weighting.",
+    "compatibility": "Deprecated. Use knn_neighbors, graph_from_neighbors, graph_communities with weight_attribute = weight and communities_to_cells. New graph IDs and community labels differ. Compare partitions up to label permutation.",
     "limitations": "Tied coordinates may change which neighbors are retained when the first match is dropped.",
     "references": "RANN::nn2 and igraph::cluster_leiden documentation.",
     "capabilities": {
       "objective": "modularity",
       "graph_reuse": "false",
-      "distance": "euclidean"
-    }
+      "distance": "euclidean",
+      "lifecycle": "deprecated",
+      "replacement": "scwbnetworks::graph_communities"
+    },
+    "validation": [
+      {
+        "reference": "Frozen legacy Leiden partition",
+        "scope": "Exact ordered cell IDs and labels on the eight-cell fixture",
+        "check": "test_representation_leiden_original_fixture",
+        "result": "Agreement required by the named contract test. Verify its pass status for this installation.",
+        "limitations": "Coverage is limited to the stated fixtures and behaviors."
+      }
+    ]
   },
   "scwbrepresentation::knn_neighbors": {
     "purpose": "Find candidate cells closest to each query cell.",
@@ -24,12 +35,143 @@
     "outputs": "neighbors contains query_cell_id, neighbor_rank, cell_id and distance. neighbor_distance is a cell vector family keyed by query.",
     "computation": "Both coordinate arrays are assembled in memory. The RANN backend batches queries on CPU.",
     "reproducibility": "Keep candidate order fixed to reproduce tie breaking. No random sampling.",
-    "compatibility": "The directed membership table differs from an undirected weighted graph. The embedding-based Leiden operation rebuilds neighbors independently.",
+    "compatibility": "To build an undirected within-population graph, use the same IDs for query and candidate with include_query = TRUE and k + 1 rows. Pass neighbors to scwbnetworks::graph_from_neighbors with k other cells. The table alone is directed.",
     "limitations": "With include_query = TRUE a query can be its own neighbor. Remove self-matches explicitly when required.",
     "references": "RANN documentation for nn2.",
     "capabilities": {
       "distance": "euclidean",
       "tie_break": "candidate_order"
-    }
+    },
+    "validation": [
+      {
+        "reference": "Exhaustive Euclidean distance search",
+        "scope": "Deterministic neighbor ranks, distances, ties and chunking on random and adversarial inputs",
+        "check": "test_representation_rann_exact_oracle",
+        "result": "Agreement required by the named contract test. Verify its pass status for this installation.",
+        "limitations": "Coverage is limited to the stated fixtures and behaviors."
+      }
+    ]
+  },
+  "scwbrepresentation::pca_fit": {
+    "purpose": "Represent cells along principal axes of variation.",
+    "assumptions": "Use a feature-by-cell numeric matrix. Choose the cells, features and input scale before fitting.",
+    "algorithm": "Remove constant features, then use truncated irlba or stats::prcomp with explicit centering and scaling.",
+    "definition": "Scores are projections onto the fitted loading axes. variance_explained divides component variance by the sum of variances returned by the backend fit. Also inspect the retained-component and input-total denominators.",
+    "outputs": "Cell coordinates, feature loadings, variance fractions and fit summary. Keep the matched loadings and summary together for contrast projection.",
+    "computation": "Both routes materialize the selected dense matrix before fitting. Only prcomp enforces max_dense_gb.",
+    "reproducibility": "Record seed, backend, selected features, centering and scaling. Component signs can flip.",
+    "compatibility": "Full and truncated decompositions can differ in denominator and subspace accuracy.",
+    "limitations": "The component count must fit the remaining rank. Near-equal eigenvalues can destabilize individual axes.",
+    "references": "R stats::prcomp and irlba::prcomp_irlba documentation.",
+    "capabilities": {
+      "method": "pca"
+    },
+    "validation": [
+      {
+        "reference": "Independent matrix variances",
+        "scope": "Centered and uncentered variance fractions for both backends with and without scaling",
+        "check": "test_representation_pca_variance_denominators_contract",
+        "result": "Agreement required by the named contract test. Verify its pass status for this installation.",
+        "limitations": "Coverage is limited to the stated fixtures and behaviors."
+      }
+    ]
+  },
+  "scwbrepresentation::pca_contrast_project": {
+    "purpose": "Project a feature contrast using an existing PCA basis.",
+    "assumptions": "Use matched loadings and fit summary from a completed centered unscaled fit. Align the contrast to fitted feature IDs.",
+    "algorithm": "Multiply the aligned row contrast by loadings W and project back with the transpose.",
+    "definition": "Scores = delta W. Reconstruction = delta W W^T. The fitted center cancels for a difference.",
+    "outputs": "PC scores and reconstructed contrast in feature space.",
+    "computation": "CPU matrix products scale with features, contrasts and components.",
+    "reproducibility": "Deterministic for fixed axes, loadings and contrast values up to floating point precision.",
+    "compatibility": "Uses an existing PCA fit without refitting.",
+    "limitations": "The reconstruction omits directions outside the retained subspace.",
+    "references": "Orthogonal projection in the basis returned by scwbrepresentation::pca_fit.",
+    "capabilities": {
+      "method": "pca_contrast"
+    },
+    "validation": [
+      {
+        "reference": "Orthonormal projection identities",
+        "scope": "Full-rank projection and reordered axes",
+        "check": "test_pca_contrast_math",
+        "result": "Agreement required by the named contract test. Verify its pass status for this installation.",
+        "limitations": "Coverage is limited to the stated fixtures and behaviors."
+      }
+    ]
+  },
+  "scwbrepresentation::umap_fit": {
+    "purpose": "Visualize cells in two dimensions.",
+    "assumptions": "Choose finite coordinates, ordered dimensions and a distance metric suitable for the space.",
+    "algorithm": "uwot::umap with an approximate neighbor index and retained model.",
+    "definition": "Fit neighborhood affinities using n_neighbors and metric. spread and min_dist control the low-dimensional affinity curve.",
+    "outputs": "A two-dimensional map and fitted model. Retain the pair for later projection.",
+    "computation": "Single-threaded CPU fit with nndescent or annoy. Holds cell coordinates and index in memory.",
+    "reproducibility": "Record the seed, selected cell order, backend and package versions.",
+    "compatibility": "The neighbor search is internal to uwot and independent of a saved Leiden graph.",
+    "limitations": "Distances between islands and apparent densities need independent biological checks.",
+    "references": "McInnes et al., UMAP. uwot::umap documentation.",
+    "capabilities": {
+      "method": "umap",
+      "graph_reuse": "false"
+    },
+    "validation": [
+      {
+        "reference": "uwot fitted model lifecycle",
+        "scope": "Retained and staged model availability",
+        "check": "test_representation_umap_actual_model_staged_fresh",
+        "result": "Agreement required by the named contract test. Verify its pass status for this installation.",
+        "limitations": "Coverage is limited to the stated fixtures and behaviors."
+      }
+    ]
+  },
+  "scwbrepresentation::umap_transform": {
+    "purpose": "Place query cells on an existing UMAP.",
+    "assumptions": "Use a compatible retained model and query coordinates in the same ordered dimensions and units as training.",
+    "algorithm": "uwot::umap_transform on the fitted model and selected query rows.",
+    "definition": "Place query cells relative to the learned reference using its stored neighborhood model.",
+    "outputs": "Projected coordinates and membership information for tracking the selected cells.",
+    "computation": "CPU projection loads a managed model and query coordinates.",
+    "reproducibility": "Record the model key, query order and transform parameters.",
+    "compatibility": "The transform preserves the reference frame. Existing unselected coordinates are preserved when merging.",
+    "limitations": "Out-of-domain cells may still receive coordinates. Check reference coverage before interpretation.",
+    "references": "uwot::umap_transform documentation.",
+    "capabilities": {
+      "method": "umap_transform"
+    },
+    "validation": [
+      {
+        "reference": "Prior published coordinates and selected cell axis",
+        "scope": "Stale publication and retry behavior",
+        "check": "test_representation_umap_stale_preimage_and_retry_contract",
+        "result": "Agreement required by the named contract test. Verify its pass status for this installation.",
+        "limitations": "Coverage is limited to the stated fixtures and behaviors."
+      }
+    ]
+  },
+  "scwbrepresentation::knn_pseudobulk": {
+    "purpose": "Summarize matrix values around each query cell.",
+    "assumptions": "Use a shared latent space with a matrix covering the candidate cells. Omit query cells from the candidate population unless self inclusion is intended.",
+    "algorithm": "Rank candidates by Euclidean distance and candidate order, then aggregate matrix features over each query neighborhood.",
+    "definition": "Sum or arithmetic mean on the supplied scale. Each selected neighbor contributes once, independently of distance.",
+    "outputs": "Feature-by-query summary rows with neighbor counts and a separate distance family.",
+    "computation": "Feature chunks bound matrix reads. Distance search loads both spaces and repeated neighborhoods may share cells.",
+    "reproducibility": "Fix query and candidate order, k and the selected features.",
+    "compatibility": "The operation computes its own neighbors. Its result depends on the scale of the supplied matrix.",
+    "limitations": "Shared neighbors induce dependence between queries. Neighborhoods do not define biological replicates.",
+    "references": "scwbrepresentation::knn_neighbors and Matrix rowSums and rowMeans documentation.",
+    "capabilities": {
+      "method": "knn_pseudobulk",
+      "distance": "euclidean"
+    },
+    "validation": [
+      {
+        "reference": "Hand-calculated two-gene neighborhoods",
+        "scope": "Exact sum and mean per query and feature order",
+        "check": "test_representation_knn_original_literal_values",
+        "result": "Agreement required by the named contract test. Verify its pass status for this installation.",
+        "limitations": "Coverage is limited to the stated fixtures and behaviors."
+      }
+    ]
   }
 }

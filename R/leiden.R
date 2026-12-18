@@ -43,6 +43,7 @@
 }
 
 .run_leiden <- function(readers, writers, params, context) {
+  warning("scwbrepresentation::leiden is deprecated. Use knn_neighbors, graph_from_neighbors, graph_communities and communities_to_cells to retain and reuse the graph.", call. = FALSE)
   .repr_require("igraph", "Leiden clustering")
   space <- readers$space()
   cells <- as.character(context$effective_cells)

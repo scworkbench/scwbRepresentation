@@ -105,3 +105,19 @@ The [operation index](inst/scworkbench/examples.tsv) links every operation
 to its installed example. With this pack active, use
 `wb$guide("scwbrepresentation::leiden")` in scwbClient to see the call template,
 argument guidance and installed script path.
+
+## Migrating embedding-based Leiden
+
+`scwbrepresentation::leiden` remains callable for older analyses and issues a
+deprecation warning. For new analyses, use `knn_neighbors` on the same query
+and candidate cell IDs with `include_query = TRUE` and request k + 1 results.
+Activate scwbNetworks and pass the neighbors table to `graph_from_neighbors`
+with k other cells. Pass the resulting graph to `graph_communities` with
+`weight_attribute = "weight"`, then align its memberships with
+`communities_to_cells`. See the scwbNetworks installed example `neighbors.R`.
+Keep the graph to compare partitions across resolutions.
+
+The older operation drops the first neighbor by position. The composable
+path removes self by ID and resolves distance ties by candidate order.
+Use the same ordered dimensions and compare partitions up to label permutation.
+Ties, graph order and weight rounding can change partitions.
