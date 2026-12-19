@@ -11,6 +11,15 @@
       n_components <= max_rank,
     paste0("pca_fit: n_components=", n_components,
       " exceeds authenticated rank bound ", max_rank, "."))
+  backend <- as.character(params$backend %||% "irlba")[1]
+  approx_gb <- as.double(length(cells)) * length(features) * 8 / 1024^3
+  max_dense_gb <- params$max_dense_gb
+  if (!is.null(max_dense_gb)) {
+    .repr_assert(is.finite(max_dense_gb) && max_dense_gb > 0,
+      "pca_fit: max_dense_gb must be positive")
+    .repr_assert(approx_gb <= max_dense_gb,
+      sprintf("pca_fit: dense input %.6g GiB exceeds max_dense_gb %.6g", approx_gb, max_dense_gb))
+  }
   chunk_size <- as.integer(params$chunk_size %||% 256L)
   chunks <- scworkbench::wb_partition_axis(features, chunk_size)
   blocks <- lapply(chunks, function(ids) {
@@ -19,13 +28,6 @@
   })
   x <- do.call(cbind, blocks)
   dimnames(x) <- list(cells, features)
-  approx_gb <- length(cells) * length(features) * 8 / 1024^3
-  max_dense_gb <- as.numeric(params$max_dense_gb %||% 8)
-  backend <- as.character(params$backend %||% "irlba")[1]
-  .repr_assert(is.finite(max_dense_gb) && max_dense_gb > 0,
-    "pca_fit: max_dense_gb must be positive")
-  .repr_assert(approx_gb <= max_dense_gb || identical(backend, "irlba"),
-    "pca_fit: selected block exceeds max_dense_gb")
   feature_mean <- colMeans(x)
   feature_var <- apply(x, 2L, stats::var)
   keep <- is.finite(feature_var) & feature_var > 0
@@ -53,8 +55,6 @@
   } else {
     .repr_assert(identical(backend, "prcomp"),
       "pca_fit: unsupported backend")
-    .repr_assert(approx_gb <= max_dense_gb,
-      "pca_fit: prcomp exceeds max_dense_gb")
     stats::prcomp(fit_x, rank. = n_components,
       center = isTRUE(params$center), scale. = isTRUE(params$scale))
   }
@@ -120,7 +120,7 @@
       length(fit_features)), n_components = n_components,
     center = isTRUE(params$center), scale = isTRUE(params$scale),
     backend = backend, seed = seed, approx_dense_gb = approx_gb,
-    max_dense_gb = max_dense_gb,
+    max_dense_gb = max_dense_gb %||% NA_real_,
     variance_explained_denominator = "sum_returned_fit_component_variances",
     variance_explained_denominator_value = total_variance,
     retained_component_variance_total = retained_variance,

@@ -20,6 +20,7 @@ test_representation_pca_variance_denominators_contract <- function() {
       scale = scale, seed = 1L, space_id_out = id, chunk_size = 3L))
     v <- result$run$outputs$variance$table
     summary <- result$run$outputs$fit_summary$table
+    stopifnot(is.na(summary$max_dense_gb), summary$approx_dense_gb == length(x) * 8 / 1024^3)
     fitted <- base::scale(x[, 1:8], center = center, scale = scale)
     denominator <- sum(fitted^2) / (nrow(x) - 1L)
     reference <- stats::prcomp(x[, 1:8], center = center, scale. = scale)
@@ -53,6 +54,25 @@ test_representation_pca_variance_denominators_contract <- function() {
       wb_close_bundle(ro)
       b <- wb_open_bundle(root)
     }
+  }
+  TRUE
+}
+
+test_representation_pca_memory_policy <- function() {
+  fit <- getFromNamespace(".run_pca_fit", "scwbRepresentation")
+  # 100,000 x 20,000 is over 8 GiB. Never allocate the actual array.
+  context <- list(inputs=list(matrix=list(cells=as.character(seq_len(100000)),
+    features=as.character(seq_len(20000)))))
+  readers <- list(matrix_chunks=function(...) stop("reached reader"))
+  for (backend in c("prcomp","irlba")) {
+    probe <- function(budget=NULL) {
+      params <- list(backend=backend, chunk_size=256L)
+      if (!is.null(budget)) params$max_dense_gb <- budget
+      tryCatch(fit(readers, list(), params, context), error=conditionMessage)
+    }
+    stopifnot(identical(probe(), "reached reader"),
+      identical(probe(16), "reached reader"),
+      grepl("exceeds max_dense_gb", probe(8), fixed=TRUE))
   }
   TRUE
 }

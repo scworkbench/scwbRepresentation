@@ -240,7 +240,6 @@
           },
           "max_dense_gb": {
             "type": "number",
-            "default": 8,
             "minimum": 0.1
           },
           "chunk_size": {
@@ -314,7 +313,7 @@
           {
             "name": "max_dense_gb",
             "type": "dbl",
-            "help": "Memory guard in gigabytes for materializing the selected dense matrix."
+            "help": "Optional upper bound in GiB on the dense input matrix for either backend. Omit for no pack ceiling. Peak memory can be higher."
           },
           {
             "name": "chunk_size",

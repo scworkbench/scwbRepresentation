@@ -58,7 +58,7 @@
     "algorithm": "Remove constant features, then use truncated irlba or stats::prcomp with explicit centering and scaling.",
     "definition": "Scores are projections onto the fitted loading axes. variance_explained divides component variance by the sum of variances returned by the backend fit. Also inspect the retained-component and input-total denominators.",
     "outputs": "Cell coordinates, feature loadings, variance fractions and fit summary. Keep the matched loadings and summary together for contrast projection.",
-    "computation": "Both routes materialize the selected dense matrix before fitting. Only prcomp enforces max_dense_gb.",
+    "computation": "Both routes materialize the selected dense matrix before fitting. An explicit max_dense_gb limits the estimated input size in GiB before either backend reads matrix chunks. The default has no pack ceiling.",
     "reproducibility": "Record seed, backend, selected features, centering and scaling. Component signs can flip.",
     "compatibility": "Full and truncated decompositions can differ in denominator and subspace accuracy.",
     "limitations": "The component count must fit the remaining rank. Near-equal eigenvalues can destabilize individual axes.",

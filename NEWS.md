@@ -1,3 +1,12 @@
+# scwbRepresentation development version
+
+- PCA now leaves the dense input size unrestricted unless you set `max_dense_gb`.
+  Both `irlba` and `prcomp` check an explicit limit before reading matrix
+  chunks. Previously `irlba` ignored the limit. When reusing older parameter
+  lists, omit a recorded 8 GiB default unless you intend to enforce it.
+  The fit summary records an omitted limit as `NA` and still reports the
+  estimated dense input size.
+
 # scwbRepresentation 0.1.2
 
 - Port Johanna Tingvall-Gustafsson's exact RANN neighbor backend from
