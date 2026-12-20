@@ -780,7 +780,7 @@
           },
           "overwrite": {
             "type": "boolean",
-            "default": true
+            "default": false
           }
         },
         "additionalProperties": false
@@ -811,7 +811,7 @@
           {
             "name": "space_id_out",
             "type": "string",
-            "help": "Output UMAP space identifier."
+            "help": "Defaults to projection.<fitted space ID>. Give each alternative projection a distinct ID."
           },
           {
             "name": "overwrite",
@@ -833,7 +833,8 @@
       "parameter_bindings": [
         {
           "parameter": "space_id_out",
-          "policy": "model_space_id_v1",
+          "policy": "input_id_with_literal_affix_v1",
+          "affix": "projection.",
           "input": "model"
         }
       ],

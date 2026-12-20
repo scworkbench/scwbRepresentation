@@ -15,7 +15,10 @@ coordinate sibling. `nn_method` defaults to `nndescent`, which uses the required
 rnndescent package. `annoy` uses uwot and its Annoy dependency. Both return a
 reusable model. For transforms, `dims` must match the exact ordered source
 dimensions fitted. Omission means all query-space dimensions in registered order.
-Query-space omission resolves from the fitted model. Selected
+Query-space omission resolves from the fitted model. The default transform target
+is `projection.<fitted space ID>` with overwrite disabled. Set `space_id_out` for
+additional projections, or choose the target and `overwrite = TRUE` to replace
+overlapping cells intentionally. Selected
 publication uses the existing preimage transaction and preserves stored axes and
 unselected coordinates. kNN retains separate ordered query/candidate selectors,
 include-query behavior, deterministic ties and sparse membership. Pseudobulk
