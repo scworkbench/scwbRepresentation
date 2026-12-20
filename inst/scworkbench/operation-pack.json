@@ -422,6 +422,7 @@
           "name": "matrix",
           "kind": "matrix",
           "participation": "selected",
+          "matrix_contract": {"layers": "any"},
           "reader_name": "matrix_chunks",
           "read_mode": "ordered_features",
           "block_size_parameter": "chunk_size",
