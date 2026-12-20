@@ -1509,6 +1509,17 @@
         },
         {
           "name": "fit_summary",
+          "table_contract": {
+            "type": "pca_fit_summary",
+            "columns": {
+              "matrix_id": "character",
+              "space_id": "character",
+              "n_features_input": "numeric",
+              "n_components": "numeric",
+              "center": "logical",
+              "scale": "logical"
+            }
+          },
           "kind": "obs_table",
           "participation": "reference",
           "reference_policy": "completed_producer_bound_v1"
