@@ -1051,11 +1051,50 @@
         "outputs": [
           {
             "name": "neighbors",
-            "description": "Ranked query-to-candidate neighbor table."
+            "description": "Ranked query-to-candidate neighbor table.",
+            "columns": [
+              {
+                "name": "query_cell_id",
+                "type": "character",
+                "description": "Full ID of the cell whose neighbors were requested."
+              },
+              {
+                "name": "neighbor_rank",
+                "type": "integer",
+                "description": "One-based rank within the query, nearest first. Candidate order breaks ties."
+              },
+              {
+                "name": "cell_id",
+                "type": "character",
+                "description": "Full ID of the selected candidate cell. A self-match requires include_self = TRUE."
+              },
+              {
+                "name": "distance",
+                "type": "double",
+                "description": "Euclidean distance from the query to this candidate in the selected space dimensions."
+              }
+            ]
           },
           {
             "name": "neighbor_distance",
-            "description": "Sparse query-keyed candidate distance family."
+            "description": "Sparse query-keyed candidate distance family.",
+            "columns": [
+              {
+                "name": "key",
+                "type": "character",
+                "description": "Full query cell ID, matching query_cell_id in neighbors."
+              },
+              {
+                "name": "cell_id",
+                "type": "character",
+                "description": "Full ID of the selected candidate cell."
+              },
+              {
+                "name": "value",
+                "type": "double",
+                "description": "Euclidean distance for this query and candidate, matching distance in neighbors."
+              }
+            ]
           }
         ]
       },

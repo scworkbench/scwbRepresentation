@@ -21,6 +21,21 @@ test_representation_rann_public_retained <- function() {
   stopifnot(identical(baseline$run$params$backend,'brute_force'),identical(accelerated$run$params$backend,'rann_exact'))
   for(name in c('neighbors','neighbor_distance'))stopifnot(identical(baseline$run$outputs[[name]],explicit$run$outputs[[name]]),identical(baseline$run$outputs[[name]],accelerated$run$outputs[[name]]))
   table<-accelerated$run$outputs$neighbors$table
+  manifest <- jsonlite::read_json(system.file("scworkbench", "operation-pack.json",
+    package = "scwbRepresentation", mustWork = TRUE))
+  operation <- Filter(function(op) op$name == "knn_neighbors", manifest$operations)[[1L]]
+  outputs <- operation$public_interface$outputs
+  family <- accelerated$run$outputs$neighbor_distance
+  actual <- list(neighbors = table, neighbor_distance = data.frame(
+    key = family$key, cell_id = family$cell_id, value = family$value))
+  stopifnot(identical(vapply(outputs, `[[`, "", "name"), names(actual)))
+  for (output in outputs) {
+    columns <- output$columns
+    data <- actual[[output$name]]
+    stopifnot(identical(vapply(columns, `[[`, "", "name"), names(data)),
+      identical(vapply(columns, `[[`, "", "type"), unname(vapply(data, typeof, ""))),
+      all(nzchar(vapply(columns, `[[`, "", "description"))))
+  }
   stopifnot(identical(table$cell_id[table$query_cell_id=='q2'],c('z','a','y')),identical(table$distance[table$query_cell_id=='q2'],c(0,0,1)),identical(table$query_cell_id,rep(c('q2','q1'),each=3L)))
   for(change in list(list(backend='unknown'),list(query_chunk_size=0L))){before<-wb_operation_pack_sdk_state(b);bad<-tryCatch(representation_run(b,'knn_neighbors',modifyList(args,change)),error=identity);stopifnot(inherits(bad,'error'),identical(before,wb_operation_pack_sdk_state(b)))}
   p<-representation_promote(b,accelerated);id<-p$promoted$artifact_id[p$promoted$output=='neighbors'];stopifnot(length(id)==1L)
