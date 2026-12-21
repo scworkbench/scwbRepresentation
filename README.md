@@ -55,8 +55,9 @@ outputs/receipts are preserved and are not upgraded by this change.
 ## Explicit exact RANN neighbors (0.1.2)
 
 `knn_neighbors` accepts `backend = "rann_exact"` and a positive
-`query_chunk_size` (default 1024). Its default remains `"brute_force"`;
-`knn_pseudobulk` is unchanged. RANN searches with `eps = 0`; distances are
+`query_chunk_size` (default 1024). The default backend is `"brute_force"`.
+`knn_pseudobulk` uses brute force with the same per-cell self exclusion.
+RANN searches with `eps = 0`. Distances are
 recomputed with the existing Euclidean arithmetic and ordered by distance then
 supplied candidate order. A tie at the retained boundary triggers a complete
 candidate scan for that query to preserve the deterministic ordering.
