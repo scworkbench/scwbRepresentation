@@ -124,3 +124,11 @@ The older operation drops the first neighbor by position. The composable
 path removes self by ID and resolves distance ties by candidate order.
 Use the same ordered dimensions and compare partitions up to label permutation.
 Ties, graph order and weight rounding can change partitions.
+
+## Installed walkthroughs
+
+Use the qualified name with `wb$guide(operation, format = "list")$walkthrough` to locate the installed copy.
+
+- [`scwbrepresentation::knn_neighbors`](inst/scworkbench/guides/knn_neighbors.md)
+- [`scwbrepresentation::pca_fit`](inst/scworkbench/guides/pca_fit.md)
+- [`scwbrepresentation::umap_fit`](inst/scworkbench/guides/umap_fit.md)
