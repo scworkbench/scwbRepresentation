@@ -18,10 +18,12 @@
     distance = distance[retain], stringsAsFactors = FALSE)
 }
 
-.repr_knn_brute_force <- function(query, candidate, k) {
+.repr_knn_brute_force <- function(query, candidate, k, include_self = FALSE) {
+  self <- match(rownames(query), rownames(candidate), nomatch = 0L)
   rows <- lapply(seq_len(nrow(query)), function(i) {
     distance <- .repr_knn_distances(query[i, ], candidate)
     retain <- order(distance, seq_along(distance), method = "radix")
+    if (!include_self) retain <- retain[retain != self[[i]]]
     retain <- retain[seq_len(min(k, length(retain)))]
     .repr_knn_rows(rownames(query)[[i]], rownames(candidate), distance,
       retain)
@@ -31,10 +33,12 @@
   out
 }
 
-.repr_knn_rann_exact <- function(query, candidate, k, query_chunk_size) {
+.repr_knn_rann_exact <- function(query, candidate, k, query_chunk_size, include_self = FALSE) {
   .repr_require("RANN", "exact kNN neighbor search")
   keep_k <- min(as.integer(k), nrow(candidate))
-  search_k <- min(nrow(candidate), keep_k + 1L)
+  self <- match(rownames(query), rownames(candidate), nomatch = 0L)
+  # Reserve a lookahead for boundary ties even after removing a self match.
+  search_k <- min(nrow(candidate), keep_k + 1L + (!include_self && any(self > 0L)))
   chunks <- scworkbench::wb_partition_axis(rownames(query),
     as.integer(query_chunk_size))
   rows <- list()
@@ -53,25 +57,21 @@
         call. = FALSE)
     for (j in seq_along(cells)) {
       candidate_index <- as.integer(index_matrix[j, ])
+      if (!include_self)
+        candidate_index <- candidate_index[candidate_index != self[[query_index[[j]]]]]
       distance <- .repr_knn_distances(query[query_index[[j]], ],
         candidate[candidate_index, , drop = FALSE])
       ordered <- order(distance, candidate_index, method = "radix")
       candidate_index <- candidate_index[ordered]
       distance <- distance[ordered]
-      boundary_tie <- search_k > keep_k &&
+      boundary_tie <- length(distance) > keep_k &&
         identical(distance[[keep_k]], distance[[keep_k + 1L]])
       if (boundary_tie) {
-        full_distance <- .repr_knn_distances(query[query_index[[j]], ],
-          candidate)
-        retain <- order(full_distance, seq_along(full_distance),
-          method = "radix")[seq_len(keep_k)]
-        row <- .repr_knn_rows(cells[[j]], rownames(candidate),
-          full_distance, retain)
+        row <- .repr_knn_brute_force(query[query_index[[j]], , drop = FALSE],
+          candidate, k, include_self)
       } else {
-        retain <- seq_len(keep_k)
-        row <- .repr_knn_rows(cells[[j]], rownames(candidate), distance,
-          retain)
-        row$cell_id <- rownames(candidate)[candidate_index[retain]]
+        row <- .repr_knn_rows(cells[[j]], rownames(candidate)[candidate_index],
+          distance, seq_len(min(keep_k, length(distance))))
       }
       offset <- offset + 1L
       rows[[offset]] <- row
@@ -99,9 +99,14 @@
   .repr_assert(length(query_chunk_size) == 1L &&
       !is.na(query_chunk_size) && query_chunk_size >= 1L,
     "query_chunk_size must be a positive integer.")
+  include_self <- isTRUE(params$include_self)
+  available <- nrow(candidate) - (!include_self && any(rownames(query) %in% rownames(candidate)))
+  .repr_assert(k <= available, sprintf(
+    "Requested k = %d but only %d neighbors are available for at least one query. Reduce k or expand candidate_cells.",
+    k, available))
   if (identical(backend, "rann_exact"))
-    .repr_knn_rann_exact(query, candidate, k, query_chunk_size) else
-    .repr_knn_brute_force(query, candidate, k)
+    .repr_knn_rann_exact(query, candidate, k, query_chunk_size, include_self) else
+    .repr_knn_brute_force(query, candidate, k, include_self)
 }
 
 .repr_write_membership <- function(writers, rows, context, params) {
@@ -109,7 +114,7 @@
     scworkbench::wb_prim_obs_table(rows, table_type = "knn_neighbors",
       entity_kind = "cell", meta = list(
         space_id = context$input_ids$space, k = as.integer(params$k),
-        include_query = isTRUE(params$include_query))))
+        include_self = isTRUE(params$include_self))))
   writers$write_terminal_primitive("neighbor_distance",
     scworkbench::wb_prim_cell_vector_family(
       key = rows$query_cell_id, cell_id = rows$cell_id,
@@ -161,7 +166,7 @@
       table_type = "knn_pseudobulk", meta = list(
         matrix_id = context$input_ids$matrix,
         space_id = context$input_ids$space, k = as.integer(params$k),
-        aggregate = aggregate)))
+        include_self = isTRUE(params$include_self), aggregate = aggregate)))
   writers$write_terminal_primitive("neighbor_distance",
     scworkbench::wb_prim_cell_vector_family(
       key = rows$query_cell_id, cell_id = rows$cell_id,

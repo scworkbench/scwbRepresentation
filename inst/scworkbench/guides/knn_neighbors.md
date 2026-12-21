@@ -1,28 +1,21 @@
-# Choose the neighbor population
+# Find neighbors in a space
 
-> Tip: For all cells, use include_query = TRUE and request k + 1 neighbours. FALSE excludes every query cell. In graph_from_neighbors, request k to drop self by cell ID.
-
-## Build a graph for all cells
-
-With at least 16 cells, an embedding named `space` and both scwbRepresentation
-and scwbNetworks active, this keeps up to 15 other cells per query before
-symmetrization.
+With scwbRepresentation and scwbNetworks active and at least 21 cells in the
+space, this finds 20 other cells per query before graph symmetrization.
 
 ```r
-ids <- space$cells()
-nn <- wb$ops$scwbrepresentation$knn_neighbors(
-  space = space, query_cells = ids, candidate_cells = ids,
-  k = 16L, include_query = TRUE, backend = "rann_exact")
-graph <- wb$ops$scwbnetworks$graph_from_neighbors(
-  neighbors = nn$neighbors, k = 15L, symmetrize = "union", weighting = "inverse_distance")
+op <- wb$ops
+nn <- op$knn_neighbors(space = space, k = 20L)
+graph <- op$graph_from_neighbors(neighbors = nn)
 ```
 
-## Diagnose an empty neighbor search
+Both selectors default to all cells in the input space. Each query excludes
+only its own full cell ID. Distinct cells at identical coordinates remain
+eligible. Ties follow candidate order. For larger spaces, try
+`backend = "rann_exact"`.
 
-With `scwbRepresentation`, inspect `wb$help("knn_neighbors")`.
-When `include_query = FALSE`, **all query cells** are excluded from the
-candidate pool. If all cells are queries, this can leave no candidates.
-Use `include_query = TRUE` for overlapping populations and check for
-self matches. For pseudobulk, inspect `wb$guide("knn_pseudobulk")` and verify the aggregation and candidate population separately.
-
-For a graph built from a neighbor table, inspect `wb$guide("graph_from_neighbors")` if a compatible graph pack is installed.
+Use `query_cells` to restrict the queries and `candidate_cells` to specify a
+reference population. For a held-out reference, supply disjoint IDs or cell
+sets. Each query needs at least `k` eligible candidates. Set
+`include_self = TRUE` to allow a query to match itself. These selection rules
+also apply to `knn_pseudobulk`.

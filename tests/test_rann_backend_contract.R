@@ -14,7 +14,7 @@ test_representation_rann_public_retained <- function() {
   coords<-rbind(q2=c(0,0),z=c(0,0),q1=c(.2,.3),a=c(0,0),y=c(1,0),b=c(-1,0),x=c(0,1),c=c(0,-1))
   f<-representation_test_fixture('rann-public',cells,coordinates=coords);b<-f$bundle
   on.exit(representation_close_fixture(f))
-  args<-list(space='latent',query_cells=c('q2','q1'),candidate_cells=c('z','a','y','b','x','c'),k=3L,include_query=FALSE,space_chunk_size=2L)
+  args<-list(space='latent',query_cells=c('q2','q1'),candidate_cells=c('z','a','y','b','x','c'),k=3L,include_self=FALSE,space_chunk_size=2L)
   baseline<-representation_run(b,'knn_neighbors',args)
   explicit<-representation_run(b,'knn_neighbors',c(args,list(backend='brute_force',query_chunk_size=1L)))
   accelerated<-representation_run(b,'knn_neighbors',c(args,list(backend='rann_exact',query_chunk_size=1L)))
@@ -28,5 +28,33 @@ test_representation_rann_public_retained <- function() {
   stopifnot(wb_finalize_recipient_bundle(b)$ready);wb_close_bundle(b)
   reopened<-wb_open_bundle(f$root,read_only=TRUE);on.exit(wb_close_bundle(reopened),add=TRUE)
   stopifnot(identical(wb_art_load(reopened,id)$table,table),!is.null(wb_prov_run_details(reopened,accelerated$run$run_id)))
+  TRUE
+}
+
+test_representation_knn_self_selection <- function() {
+  ids <- c("a-1", "a-2", "b", "c", "d")
+  z <- cbind(x = c(0, 0, 0, 1, 2), y = 0)
+  rownames(z) <- ids
+  f <- representation_test_fixture("self", c("outside", ids), coordinates = z)
+  on.exit(representation_close_fixture(f))
+  search <- function(...) {
+    r <- representation_run(f$bundle, "knn_neighbors", list(space = "latent", ...))
+    on.exit(wb_session_discard(r$session))
+    r$run$outputs$neighbors$table
+  }
+  for (backend in c("rann_exact", "brute_force")) {
+    nn <- search(k = 2L, backend = backend, query_chunk_size = 1L)
+    stopifnot(identical(nn$query_cell_id, rep(ids, each = 2L)),
+      all(nn$query_cell_id != nn$cell_id),
+      identical(nn$cell_id[1:6], c("a-2", "b", "a-1", "b", "a-1", "a-2")),
+      identical(nn$neighbor_rank, rep(1:2, 5)))
+    mixed <- search(query_cells = c("b", "d"), candidate_cells = c("b", "a-2", "c"),
+      k = 2L, backend = backend)
+    stopifnot(identical(mixed$cell_id, c("a-2", "c", "c", "b")))
+    allowed <- search(k = 5L, include_self = TRUE, backend = backend)
+    stopifnot(sum(allowed$cell_id == allowed$query_cell_id) == 5L)
+  }
+  bad <- tryCatch(search(k = 5L), error = identity)
+  stopifnot(inherits(bad, "error"), grepl("Reduce k", conditionMessage(bad)))
   TRUE
 }

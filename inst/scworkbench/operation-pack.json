@@ -938,14 +938,13 @@
       ],
       "params_schema": {
         "type": "object",
-        "required": [
-          "query_cells"
-        ],
+        "required": [],
         "properties": {
           "query_cells": {
             "type": [
               "array",
-              "string"
+              "string",
+              "null"
             ],
             "minItems": 1,
             "uniqueItems": true,
@@ -972,7 +971,7 @@
             "default": 100,
             "minimum": 1
           },
-          "include_query": {
+          "include_self": {
             "type": "boolean",
             "default": false
           },
@@ -1016,22 +1015,22 @@
           {
             "name": "query_cells",
             "type": "cell_ids_or_set",
-            "help": "Explicit cell IDs or a named set such as set:query for which to find neighbors."
+            "help": "Query IDs or named cell set. Defaults to all cells in the input space."
           },
           {
             "name": "candidate_cells",
             "type": "cell_ids_or_set",
-            "help": "Eligible neighbor IDs or set:<name>. Ensure candidates remain after query exclusion."
+            "help": "Eligible neighbor IDs or named cell set. Defaults to all cells in the input space. Supply separate reference IDs to exclude an entire query population."
           },
           {
             "name": "k",
             "type": "int",
-            "help": "Number of neighbors per query cell. Ensure the eligible candidate population is large enough."
+            "help": "Exact number of neighbors per query. Each query needs at least k eligible candidates."
           },
           {
-            "name": "include_query",
+            "name": "include_self",
             "type": "bool",
-            "help": "FALSE removes every query cell from the candidate pool, including potential neighbors of other queries. Identical sets leave no candidates."
+            "help": "FALSE excludes each query only from its own neighbors by full cell ID. TRUE allows self matches."
           },
           {
             "name": "space_chunk_size",
@@ -1064,14 +1063,12 @@
         {
           "parameter": "query_cells",
           "role": "query",
-          "default_all_cells": false,
-          "include_query_parameter": "include_query"
+          "default_all_cells": true
         },
         {
           "parameter": "candidate_cells",
           "role": "candidate",
-          "default_all_cells": true,
-          "include_query_parameter": "include_query"
+          "default_all_cells": true
         }
       ],
       "space_reads": [
@@ -1180,14 +1177,13 @@
       ],
       "params_schema": {
         "type": "object",
-        "required": [
-          "query_cells"
-        ],
+        "required": [],
         "properties": {
           "query_cells": {
             "type": [
               "array",
-              "string"
+              "string",
+              "null"
             ],
             "minItems": 1,
             "uniqueItems": true,
@@ -1214,7 +1210,7 @@
             "default": 100,
             "minimum": 1
           },
-          "include_query": {
+          "include_self": {
             "type": "boolean",
             "default": false
           },
@@ -1275,22 +1271,22 @@
           {
             "name": "query_cells",
             "type": "cell_ids_or_set",
-            "help": "Explicit cell IDs or a named set such as set:query for which to find neighbors."
+            "help": "Query IDs or named cell set. Defaults to all cells in the input space."
           },
           {
             "name": "candidate_cells",
             "type": "cell_ids_or_set",
-            "help": "Eligible neighbor IDs or set:<name>. Ensure candidates remain after query exclusion."
+            "help": "Eligible neighbor IDs or named cell set. Defaults to all cells in the input space. Supply separate reference IDs to exclude an entire query population."
           },
           {
             "name": "k",
             "type": "int",
-            "help": "Number of neighbors per query cell. Ensure the eligible candidate population is large enough."
+            "help": "Exact number of neighbors per query. Each query needs at least k eligible candidates."
           },
           {
-            "name": "include_query",
+            "name": "include_self",
             "type": "bool",
-            "help": "FALSE removes every query cell from the candidate pool, including potential neighbors of other queries. Identical sets leave no candidates."
+            "help": "FALSE excludes each query only from its own neighbors by full cell ID. TRUE allows self matches."
           },
           {
             "name": "space_chunk_size",
@@ -1335,14 +1331,12 @@
         {
           "parameter": "query_cells",
           "role": "query",
-          "default_all_cells": false,
-          "include_query_parameter": "include_query"
+          "default_all_cells": true
         },
         {
           "parameter": "candidate_cells",
           "role": "candidate",
-          "default_all_cells": true,
-          "include_query_parameter": "include_query"
+          "default_all_cells": true
         }
       ],
       "space_reads": [
@@ -1397,7 +1391,9 @@
           "block_size_parameter": "matrix_chunk_size",
           "feature_selection_parameter": "features",
           "cell_selection_parameter": "candidate_cells",
-          "matrix_contract": {"layers": "any"}
+          "matrix_contract": {
+            "layers": "any"
+          }
         },
         {
           "name": "space",

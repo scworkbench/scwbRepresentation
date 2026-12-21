@@ -29,14 +29,14 @@
   },
   "scwbrepresentation::knn_neighbors": {
     "purpose": "Find candidate cells closest to each query cell.",
-    "assumptions": "Query and candidate cells share an embedding. By default every query cell is excluded from all candidate sets. Identical sets then leave no candidates.",
+    "assumptions": "Both selectors default to all cells of the input space. Each query excludes only its own cell ID. Other query cells remain eligible.",
     "algorithm": "Use brute_force or RANN::nn2 with eps = 0. For a boundary tie the RANN backend recomputes distances to all candidates.",
-    "definition": "Rank by Euclidean distance across the supplied coordinates, then candidate order. Return at most k neighbors per query.",
+    "definition": "Rank by Euclidean distance across the supplied coordinates, then candidate order. Return exactly k eligible neighbors per query.",
     "outputs": "neighbors contains query_cell_id, neighbor_rank, cell_id and distance. neighbor_distance is a cell vector family keyed by query.",
     "computation": "Both coordinate arrays are assembled in memory. The RANN backend batches queries on CPU.",
     "reproducibility": "Keep candidate order fixed to reproduce tie breaking. No random sampling.",
-    "compatibility": "To build an undirected within-population graph, use the same IDs for query and candidate with include_query = TRUE and k + 1 rows. Pass neighbors to scwbnetworks::graph_from_neighbors with k other cells. The table alone is directed.",
-    "limitations": "With include_query = TRUE a query can be its own neighbor. Remove self-matches explicitly when required.",
+    "compatibility": "Pass the directed neighbor table to scwbnetworks::graph_from_neighbors for a within-population graph. Omit graph k to use all other neighbors.",
+    "limitations": "Each query requires k eligible candidates. Setting include_self = TRUE permits a self match without guaranteeing priority over tied cells.",
     "references": "RANN documentation for nn2.",
     "capabilities": {
       "distance": "euclidean",
@@ -151,7 +151,7 @@
   },
   "scwbrepresentation::knn_pseudobulk": {
     "purpose": "Summarize matrix values around each query cell.",
-    "assumptions": "Use a shared latent space with a matrix covering the candidate cells. Omit query cells from the candidate population unless self inclusion is intended.",
+    "assumptions": "The matrix must cover the candidates. Both selectors default to the input space. Each query excludes only itself unless include_self = TRUE. Supply disjoint selectors for a held-out reference.",
     "algorithm": "Rank candidates by Euclidean distance and candidate order, then aggregate matrix features over each query neighborhood.",
     "definition": "Sum or arithmetic mean on the supplied scale. Each selected neighbor contributes once, independently of distance.",
     "outputs": "Feature-by-query summary rows with neighbor counts and a separate distance family.",

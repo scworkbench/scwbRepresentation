@@ -13,7 +13,7 @@ test_representation_knn_original_literal_values <- function() {
   values<-matrix(c(0,0,1,2,10,0,0,10,20,100),2,byrow=TRUE,dimnames=list(features,cells))
   coords<-cbind(x=c(0,10,1,2,9),y=rep(0,5));rownames(coords)<-cells
   f<-representation_test_fixture('knn',cells,values,coords);b<-f$bundle;on.exit(representation_close_fixture(f))
-  common<-list(space='latent',query_cells=c('q1','q2'),candidate_cells=c('c1','c2','c3'),k=2L,include_query=FALSE,space_chunk_size=2L)
+  common<-list(space='latent',query_cells=c('q1','q2'),candidate_cells=c('c1','c2','c3'),k=2L,include_self=FALSE,space_chunk_size=2L)
   r<-representation_run(b,'knn_neighbors',common)
   expected<-data.frame(query_cell_id=rep(c('q1','q2'),each=2L),neighbor_rank=rep(1:2,2),cell_id=c('c1','c2','c3','c2'),distance=c(1,2,1,8),stringsAsFactors=FALSE)
   stopifnot(identical(r$run$outputs$neighbors$table,expected),identical(r$run$outputs$neighbor_distance$key,expected$query_cell_id),identical(r$run$outputs$neighbor_distance$cell_id,expected$cell_id),identical(r$run$outputs$neighbor_distance$value,expected$distance))

@@ -21,7 +21,7 @@ additional projections, or choose the target and `overwrite = TRUE` to replace
 overlapping cells intentionally. Selected
 publication uses the existing preimage transaction and preserves stored axes and
 unselected coordinates. kNN retains separate ordered query/candidate selectors,
-include-query behavior, deterministic ties and sparse membership. Pseudobulk
+per-query self exclusion by ID, deterministic ties and sparse membership. Pseudobulk
 retains its original sum/mean and feature/query ordering.
 
 Activate with `scworkbench::wb_operation_pack_load("scwbRepresentation")` and use
@@ -69,7 +69,7 @@ result <- wb_session_run_op(session, bundle,
   "scwbrepresentation::knn_neighbors", inputs = list(
     space = union_space_id, query_cells = query_cells,
     candidate_cells = reference_cells, k = 30L,
-    include_query = FALSE, backend = "rann_exact",
+    include_self = FALSE, backend = "rann_exact",
     query_chunk_size = 1024L, space_chunk_size = 1024L,
     min_cells = 1L))
 ```
@@ -112,10 +112,9 @@ argument guidance and installed script path.
 ## Migrating embedding-based Leiden
 
 `scwbrepresentation::leiden` remains callable for older analyses and issues a
-deprecation warning. For new analyses, use `knn_neighbors` on the same query
-and candidate cell IDs with `include_query = TRUE` and request k + 1 results.
-Activate scwbNetworks and pass the neighbors table to `graph_from_neighbors`
-with k other cells. Pass the resulting graph to `graph_communities` with
+deprecation warning. For new analyses, use `knn_neighbors` with the desired number of other cells per query.
+Pass the result to `graph_from_neighbors` in scwbNetworks to use all those neighbors.
+Pass the resulting graph to `graph_communities` with
 `weight_attribute = "weight"`, then align its memberships with
 `communities_to_cells`. See the scwbNetworks installed example `neighbors.R`.
 Keep the graph to compare partitions across resolutions.
