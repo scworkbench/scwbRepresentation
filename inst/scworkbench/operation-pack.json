@@ -149,7 +149,8 @@
           "name": "clusters",
           "kind": "cell_vector",
           "value_kind": "categorical",
-          "axis_source": "space"
+          "axis_source": "space",
+          "vector_role": "clustering"
         }
       ],
       "promotion_closure": {
@@ -435,7 +436,8 @@
           "required": false,
           "feature_associations": {
             "policy": "supplied"
-          }
+          },
+          "table_selection": [{"type": "feature_selection_table", "columns": {"feature_id": "character", "rank": "numeric", "selected": "logical"}}]
         }
       ],
       "outputs": [
@@ -1394,7 +1396,8 @@
           "read_mode": "ordered_features",
           "block_size_parameter": "matrix_chunk_size",
           "feature_selection_parameter": "features",
-          "cell_selection_parameter": "candidate_cells"
+          "cell_selection_parameter": "candidate_cells",
+          "matrix_contract": {"layers": "any"}
         },
         {
           "name": "space",
@@ -1497,7 +1500,8 @@
           "name": "contrasts",
           "kind": "obs_table",
           "participation": "reference",
-          "reference_policy": "optional_current_provenance_v1"
+          "reference_policy": "optional_current_provenance_v1",
+          "column_parameters": ["feature_col", "observation_col", "value_col"]
         },
         {
           "name": "loadings",
@@ -1506,7 +1510,8 @@
           "feature_associations": {
             "policy": "supplied"
           },
-          "reference_policy": "completed_producer_bound_v1"
+          "reference_policy": "completed_producer_bound_v1",
+          "table_selection": [{"type": "pca_loadings", "columns": {"feature_id": "character", "PC": "character", "component": "numeric", "loading": "numeric", "matrix_id": "character", "space_id": "character"}}]
         },
         {
           "name": "fit_summary",
