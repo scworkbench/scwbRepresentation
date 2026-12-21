@@ -18,8 +18,8 @@ test_representation_knn_original_literal_values <- function() {
   expected<-data.frame(query_cell_id=rep(c('q1','q2'),each=2L),neighbor_rank=rep(1:2,2),cell_id=c('c1','c2','c3','c2'),distance=c(1,2,1,8),stringsAsFactors=FALSE)
   stopifnot(identical(r$run$outputs$neighbors$table,expected),identical(r$run$outputs$neighbor_distance$key,expected$query_cell_id),identical(r$run$outputs$neighbor_distance$cell_id,expected$cell_id),identical(r$run$outputs$neighbor_distance$value,expected$distance))
   representation_promote(b,r);wb_session_discard(r$session)
-  for(aggregate in c('sum','mean')){
-    r<-representation_run(b,'knn_pseudobulk',c(common,list(matrix='RNA',features=features,aggregate=aggregate,matrix_chunk_size=1L)))
+  for (selection in list(NULL, features)) for(aggregate in c('sum','mean')){
+    r<-representation_run(b,'knn_pseudobulk',c(common,list(matrix='RNA',features=selection,aggregate=aggregate,matrix_chunk_size=1L)))
     d<-r$run$outputs$pseudobulk_table$table;expected_values<-if(aggregate=='sum')c(3,30,12,120) else c(1.5,15,6,60)
     stopifnot(identical(d$feature_id,rep(features,2)),identical(d$query_cell_id,rep(c('q1','q2'),each=2)),identical(d$value,expected_values),identical(d$n_neighbors,rep(2L,4)),identical(r$run$outputs$neighbor_distance$cell_id,expected$cell_id))
     representation_promote(b,r);wb_session_discard(r$session)

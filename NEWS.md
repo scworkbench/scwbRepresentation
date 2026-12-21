@@ -1,3 +1,7 @@
+# scwbRepresentation 0.1.3
+
+- Keep the all-feature selection implicit in `knn_pseudobulk`. The admitted matrix axis supplies the feature order.
+
 # scwbRepresentation development version
 
 - PCA now leaves the dense input size unrestricted unless you set `max_dense_gb`.
