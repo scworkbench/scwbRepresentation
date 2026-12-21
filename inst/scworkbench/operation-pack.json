@@ -329,15 +329,236 @@
           },
           {
             "name": "loadings",
-            "description": "Feature contributions to each principal component. Pair with the fit summary to project contrasts."
+            "description": "Feature contributions to each principal component. Pair with the fit summary to project contrasts.",
+            "columns": [
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Feature ID from the input matrix."
+              },
+              {
+                "name": "PC",
+                "type": "character",
+                "description": "Principal component label in the fitted space."
+              },
+              {
+                "name": "component",
+                "type": "integer",
+                "description": "One-based component index in the fitted space."
+              },
+              {
+                "name": "loading",
+                "type": "double",
+                "description": "Feature weight in this component, zero for filtered constant features."
+              },
+              {
+                "name": "matrix_id",
+                "type": "character",
+                "description": "Identifier of the input matrix."
+              },
+              {
+                "name": "space_id",
+                "type": "character",
+                "description": "Identifier of the fitted principal component space."
+              }
+            ]
           },
           {
             "name": "variance",
-            "description": "PCA component variances; historical variance_explained divides by all returned fit sdevs. Explicit denominator metadata, retained-component fractions and separate input-total fractions describe their distinct scope."
+            "description": "PCA component variances; historical variance_explained divides by all returned fit sdevs. Explicit denominator metadata, retained-component fractions and separate input-total fractions describe their distinct scope.",
+            "columns": [
+              {
+                "name": "PC",
+                "type": "character",
+                "description": "Principal component label in the fitted space."
+              },
+              {
+                "name": "component",
+                "type": "integer",
+                "description": "One-based component index in the fitted space."
+              },
+              {
+                "name": "stdev",
+                "type": "double",
+                "description": "Component standard deviation returned by the fit backend."
+              },
+              {
+                "name": "variance",
+                "type": "double",
+                "description": "Squared component standard deviation."
+              },
+              {
+                "name": "variance_explained",
+                "type": "double",
+                "description": "Component variance divided by all variance returned by the backend."
+              },
+              {
+                "name": "cumulative_variance_explained",
+                "type": "double",
+                "description": "Running sum of the backend-relative fractions through this component."
+              },
+              {
+                "name": "variance_explained_denominator",
+                "type": "character",
+                "description": "Definition of the denominator for historical explained fractions."
+              },
+              {
+                "name": "variance_explained_denominator_value",
+                "type": "double",
+                "description": "Sum of squared standard deviations returned by the fit backend."
+              },
+              {
+                "name": "retained_component_variance_total",
+                "type": "double",
+                "description": "Sum of variances of the retained components."
+              },
+              {
+                "name": "retained_component_variance_fraction",
+                "type": "double",
+                "description": "Component share of total retained variance."
+              },
+              {
+                "name": "cumulative_retained_component_variance_fraction",
+                "type": "double",
+                "description": "Running share of retained variance through this component."
+              },
+              {
+                "name": "input_total_variance",
+                "type": "double",
+                "description": "Sum of squares of the transformed fit input divided by cell count minus one, or NA if unavailable."
+              },
+              {
+                "name": "input_total_variance_fraction",
+                "type": "double",
+                "description": "Component share of total fit input variance."
+              },
+              {
+                "name": "cumulative_input_total_variance_fraction",
+                "type": "double",
+                "description": "Running share of fit input variance through this component."
+              },
+              {
+                "name": "input_total_variance_definition",
+                "type": "character",
+                "description": "Formula identifier for the fit input denominator."
+              },
+              {
+                "name": "input_total_variance_status",
+                "type": "character",
+                "description": "Availability of the input denominator or the reason it is undefined."
+              },
+              {
+                "name": "matrix_id",
+                "type": "character",
+                "description": "Identifier of the input matrix."
+              },
+              {
+                "name": "space_id",
+                "type": "character",
+                "description": "Identifier of the fitted principal component space."
+              }
+            ]
           },
           {
             "name": "fit_summary",
-            "description": "Feature count, centering and scaling settings needed to interpret or reuse the PCA loadings."
+            "description": "Feature count, centering and scaling settings needed to interpret or reuse the PCA loadings.",
+            "columns": [
+              {
+                "name": "matrix_id",
+                "type": "character",
+                "description": "Identifier of the input matrix."
+              },
+              {
+                "name": "space_id",
+                "type": "character",
+                "description": "Identifier of the fitted principal component space."
+              },
+              {
+                "name": "n_cells",
+                "type": "integer",
+                "description": "Number of cells on the effective input axis."
+              },
+              {
+                "name": "n_features_input",
+                "type": "integer",
+                "description": "Features before constant-feature filtering."
+              },
+              {
+                "name": "n_features",
+                "type": "integer",
+                "description": "Features used in the fit."
+              },
+              {
+                "name": "n_features_filtered_constant",
+                "type": "integer",
+                "description": "Features removed as constant."
+              },
+              {
+                "name": "n_components",
+                "type": "integer",
+                "description": "Principal components retained."
+              },
+              {
+                "name": "center",
+                "type": "logical",
+                "description": "Whether feature means were subtracted."
+              },
+              {
+                "name": "scale",
+                "type": "logical",
+                "description": "Whether feature columns were scaled."
+              },
+              {
+                "name": "backend",
+                "type": "character",
+                "description": "PCA implementation used for the fit."
+              },
+              {
+                "name": "seed",
+                "type": "integer",
+                "description": "Random seed used for fitting."
+              },
+              {
+                "name": "approx_dense_gb",
+                "type": "double",
+                "description": "Estimated dense input size in GiB at eight bytes per entry."
+              },
+              {
+                "name": "max_dense_gb",
+                "type": "numeric",
+                "description": "Configured dense input limit in GiB, or NA if unset."
+              },
+              {
+                "name": "variance_explained_denominator",
+                "type": "character",
+                "description": "Definition of the denominator for historical explained fractions."
+              },
+              {
+                "name": "variance_explained_denominator_value",
+                "type": "double",
+                "description": "Sum of squared standard deviations returned by the fit backend."
+              },
+              {
+                "name": "retained_component_variance_total",
+                "type": "double",
+                "description": "Sum of variances of the retained components."
+              },
+              {
+                "name": "input_total_variance",
+                "type": "double",
+                "description": "Sum of squares of the transformed fit input divided by cell count minus one, or NA if unavailable."
+              },
+              {
+                "name": "input_total_variance_definition",
+                "type": "character",
+                "description": "Formula identifier for the fit input denominator."
+              },
+              {
+                "name": "input_total_variance_status",
+                "type": "character",
+                "description": "Availability of the input denominator or the reason it is undefined."
+              }
+            ]
           }
         ]
       },
@@ -1351,7 +1572,34 @@
         "outputs": [
           {
             "name": "pseudobulk_table",
-            "description": "Query-major feature aggregation table."
+            "description": "Query-major feature aggregation table.",
+            "columns": [
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Feature ID from the input matrix."
+              },
+              {
+                "name": "query_cell_id",
+                "type": "character",
+                "description": "Cell whose neighborhood supplies the matrix columns."
+              },
+              {
+                "name": "n_neighbors",
+                "type": "integer",
+                "description": "Number of neighbors contributing to this query."
+              },
+              {
+                "name": "aggregate",
+                "type": "character",
+                "description": "Sum or mean requested across neighbors."
+              },
+              {
+                "name": "value",
+                "type": "double",
+                "description": "Aggregated matrix value for the feature and query."
+              }
+            ]
           },
           {
             "name": "neighbor_distance",
@@ -1649,15 +1897,106 @@
         "outputs": [
           {
             "name": "scores",
-            "description": "Principal component coordinates for each input contrast."
+            "description": "Principal component coordinates for each input contrast.",
+            "columns": [
+              {
+                "name": "component",
+                "type": "character",
+                "description": "Label of the selected principal component."
+              },
+              {
+                "name": "component_index",
+                "type": "integer",
+                "description": "One-based position in the original fit."
+              },
+              {
+                "name": "observation",
+                "type": "character",
+                "description": "Observation identifier supplied with the contrast."
+              },
+              {
+                "name": "value",
+                "type": "double",
+                "description": "Projection of the observation contrast onto the component loading vector."
+              }
+            ]
           },
           {
             "name": "reconstruction",
-            "description": "Feature differences recovered from the selected principal components for each contrast."
+            "description": "Feature differences recovered from the selected principal components for each contrast.",
+            "columns": [
+              {
+                "name": "feature",
+                "type": "character",
+                "description": "Feature ID on the full fitted loading axis."
+              },
+              {
+                "name": "observation",
+                "type": "character",
+                "description": "Observation identifier supplied with the contrast."
+              },
+              {
+                "name": "value",
+                "type": "double",
+                "description": "Contrast reconstructed from the selected component scores and loadings."
+              }
+            ]
           },
           {
             "name": "summary",
-            "description": "Projection dimensions and arithmetic block sizes for checking the reconstruction."
+            "description": "Projection dimensions and arithmetic block sizes for checking the reconstruction.",
+            "columns": [
+              {
+                "name": "matrix_id",
+                "type": "character",
+                "description": "Identifier of the input matrix."
+              },
+              {
+                "name": "space_id",
+                "type": "character",
+                "description": "Identifier of the fitted principal component space."
+              },
+              {
+                "name": "n_features",
+                "type": "integer",
+                "description": "Features in the full loading axis including constants."
+              },
+              {
+                "name": "n_components",
+                "type": "integer",
+                "description": "Components selected for projection and reconstruction."
+              },
+              {
+                "name": "n_observations",
+                "type": "integer",
+                "description": "Distinct observations in the contrast input."
+              },
+              {
+                "name": "chunk_size",
+                "type": "integer",
+                "description": "Maximum observations per projection block."
+              },
+              {
+                "name": "max_arithmetic_block_elements",
+                "type": "double",
+                "description": "Upper bound on entries across the contrast, score and reconstruction blocks."
+              },
+              {
+                "name": "mode",
+                "type": "character",
+                "description": "Contrast projection mode applied to the fitted loadings."
+              },
+              {
+                "name": "center_cancels",
+                "type": "logical",
+                "description": "Always true because subtracting two centered values cancels the fitted mean."
+              },
+              {
+                "name": "scale_applied",
+                "type": "logical",
+                "description": "Always false for the supported unscaled PCA fits."
+              }
+            ]
           }
         ]
       }
