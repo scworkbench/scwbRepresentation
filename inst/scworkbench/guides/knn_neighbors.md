@@ -11,8 +11,9 @@ graph <- op$graph_from_neighbors(neighbors = nn)
 
 Both selectors default to all cells in the input space. Each query excludes
 only its own full cell ID. Distinct cells at identical coordinates remain
-eligible. Ties follow candidate order. For larger spaces, try
-`backend = "rann_exact"`.
+eligible. Ties follow candidate order. The default `backend = "rann_exact"`
+uses exact search and checks uncertain cutoffs exhaustively. Use
+`backend = "brute_force"` to scan all candidates for every query.
 
 Use `query_cells` to restrict the queries and `candidate_cells` to specify a
 reference population. For a held-out reference, supply disjoint IDs or cell
@@ -22,19 +23,12 @@ also apply to `knn_pseudobulk`.
 
 ## `neighbors` columns
 
+The single output stores the ranks and distances together. To inspect them
+in a client session, use `wb$data(nn$neighbors)`.
+
 | Column | R type | Meaning |
 | --- | --- | --- |
 | `query_cell_id` | character | Full ID of the cell whose neighbors were requested. |
 | `neighbor_rank` | integer | One-based rank within the query, nearest first. Candidate order breaks ties. |
 | `cell_id` | character | Full ID of the selected candidate cell. A self-match requires include_self = TRUE. |
 | `distance` | double | Euclidean distance from the query to this candidate in the selected space dimensions. |
-
-## `neighbor_distance` columns
-
-| Column | R type | Meaning |
-| --- | --- | --- |
-| `key` | character | Full query cell ID, matching query_cell_id in neighbors. |
-| `cell_id` | character | Full ID of the selected candidate cell. |
-| `value` | double | Euclidean distance for this query and candidate, matching distance in neighbors. |
-
-Both backends return the same columns. The sparse family contains only selected pairs. Use `neighbors` for ranks.

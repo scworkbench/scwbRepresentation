@@ -41,7 +41,10 @@
   search_k <- min(nrow(candidate), keep_k + 1L + (!include_self && any(self > 0L)))
   chunks <- scworkbench::wb_partition_axis(rownames(query),
     as.integer(query_chunk_size))
-  rows <- list()
+  # ANN accumulates squared distances in double precision. Allow for
+  # rounding across dimensions when deciding whether to trust its cutoff.
+  boundary_scale <- 1 + 8 * ncol(candidate) * .Machine$double.eps
+  rows <- vector("list", nrow(query))
   offset <- 0L
   for (cells in chunks) {
     query_index <- match(cells, rownames(query))
@@ -64,8 +67,11 @@
       ordered <- order(distance, candidate_index, method = "radix")
       candidate_index <- candidate_index[ordered]
       distance <- distance[ordered]
-      boundary_tie <- length(distance) > keep_k &&
-        identical(distance[[keep_k]], distance[[keep_k + 1L]])
+      # Only a truncated shortlist can hide a tied or closer candidate.
+      # Use the oracle for an uncertain boundary, never approximate ranks.
+      boundary_tie <- search_k < nrow(candidate) &&
+        (distance[[keep_k]] <= sqrt(.Machine$double.xmin) ||
+         distance[[keep_k + 1L]] <= distance[[keep_k]] * boundary_scale)
       if (boundary_tie) {
         row <- .repr_knn_brute_force(query[query_index[[j]], , drop = FALSE],
           candidate, k, include_self)
@@ -109,23 +115,15 @@
     .repr_knn_brute_force(query, candidate, k, include_self)
 }
 
-.repr_write_membership <- function(writers, rows, context, params) {
+.run_knn_neighbors <- function(readers, writers, params, context) {
+  rows <- .repr_knn_membership(readers, params, context,
+    backend = as.character(params$backend %||% "rann_exact")[1L],
+    query_chunk_size = as.integer(params$query_chunk_size %||% 1024L))
   writers$write_terminal_primitive("neighbors",
     scworkbench::wb_prim_obs_table(rows, table_type = "knn_neighbors",
       entity_kind = "cell", meta = list(
         space_id = context$input_ids$space, k = as.integer(params$k),
         include_self = isTRUE(params$include_self))))
-  writers$write_terminal_primitive("neighbor_distance",
-    scworkbench::wb_prim_cell_vector_family(
-      key = rows$query_cell_id, cell_id = rows$cell_id,
-      value = rows$distance, value_type = "continuous"))
-}
-
-.run_knn_neighbors <- function(readers, writers, params, context) {
-  rows <- .repr_knn_membership(readers, params, context,
-    backend = as.character(params$backend %||% "brute_force")[1L],
-    query_chunk_size = as.integer(params$query_chunk_size %||% 1024L))
-  .repr_write_membership(writers, rows, context, params)
   invisible(list(status = "ok"))
 }
 

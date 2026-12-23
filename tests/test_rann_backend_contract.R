@@ -24,16 +24,18 @@ test_representation_rann_public_retained <- function() {
   explicit<-representation_run(b,'knn_neighbors',c(args,list(backend='brute_force',query_chunk_size=1L)))
   wb_session_discard(explicit$session)
   accelerated<-representation_run(b,'knn_neighbors',c(args,list(backend='rann_exact',query_chunk_size=1L)))
-  stopifnot(identical(baseline$run$params$backend,'brute_force'),identical(accelerated$run$params$backend,'rann_exact'))
-  for(name in c('neighbors','neighbor_distance'))stopifnot(identical(baseline$run$outputs[[name]],explicit$run$outputs[[name]]),identical(baseline$run$outputs[[name]],accelerated$run$outputs[[name]]))
+  stopifnot(identical(baseline$run$params$backend, "rann_exact"),
+    identical(explicit$run$params$backend, "brute_force"),
+    identical(accelerated$run$params$backend, "rann_exact"),
+    identical(names(baseline$run$outputs), "neighbors"),
+    identical(baseline$run$outputs, explicit$run$outputs),
+    identical(baseline$run$outputs, accelerated$run$outputs))
   table<-accelerated$run$outputs$neighbors$table
   manifest <- jsonlite::read_json(system.file("scworkbench", "operation-pack.json",
     package = "scwbRepresentation", mustWork = TRUE))
   operation <- Filter(function(op) op$name == "knn_neighbors", manifest$operations)[[1L]]
   outputs <- operation$public_interface$outputs
-  family <- accelerated$run$outputs$neighbor_distance
-  actual <- list(neighbors = table, neighbor_distance = data.frame(
-    key = family$key, cell_id = family$cell_id, value = family$value))
+  actual <- list(neighbors = table)
   stopifnot(identical(vapply(outputs, `[[`, "", "name"), names(actual)))
   for (output in outputs) {
     columns <- output$columns
@@ -43,7 +45,7 @@ test_representation_rann_public_retained <- function() {
       all(nzchar(vapply(columns, `[[`, "", "description"))))
   }
   stopifnot(identical(table$cell_id[table$query_cell_id=='q2'],c('z','a','y')),identical(table$distance[table$query_cell_id=='q2'],c(0,0,1)),identical(table$query_cell_id,rep(c('q2','q1'),each=3L)))
-  p<-representation_promote(b,accelerated);id<-p$promoted$artifact_id[p$promoted$output=='neighbors'];stopifnot(length(id)==1L)
+  p<-representation_promote(b,accelerated);id<-p$promoted$artifact_id[p$promoted$output=='neighbors'];stopifnot(length(id)==1L, nrow(p$promoted)==1L)
   wb_session_discard(accelerated$session)
   stopifnot(wb_finalize_recipient_bundle(b)$ready);wb_close_bundle(b)
   reopened<-wb_open_bundle(f$root,read_only=TRUE);on.exit(wb_close_bundle(reopened),add=TRUE)
@@ -76,5 +78,46 @@ test_representation_knn_self_selection <- function() {
   }
   bad <- tryCatch(search(k = 5L), error = identity)
   stopifnot(inherits(bad, "error"), grepl("Reduce k", conditionMessage(bad)))
+  TRUE
+}
+
+test_representation_rann_boundary_and_axes <- function() {
+  ns <- asNamespace("scwbRepresentation")
+  brute <- get(".repr_knn_brute_force", ns)
+  rann <- get(".repr_knn_rann_exact", ns)
+  check <- function(query, candidate, ks, chunks = c(1L, 3L, 1024L)) {
+    for (include in c(FALSE, TRUE)) {
+      available <- nrow(candidate) - (!include && any(rownames(query) %in% rownames(candidate)))
+      for (k in ks[ks <= available]) {
+        expected <- brute(query, candidate, k, include)
+        for (chunk in chunks) {
+          stopifnot(identical(rann(query, candidate, k, chunk, include), expected))
+        }
+      }
+    }
+  }
+
+  # Small squared terms can vanish in ANN's running sums. A candidate
+  # outside the shortlist wins after recomputing the full R distances.
+  for (d in c(20L, 256L)) {
+    x <- matrix(8e-9, 4L, d, dimnames = list(letters[1:4], NULL))
+    x[, 1L] <- 1
+    x[1L, ] <- c(1 + .Machine$double.eps, rep(0, d - 1L))
+    x[2L, 2L] <- 0
+    x[3L, 3L] <- 8.8e-9
+    check(matrix(0, 1L, d, dimnames = list("q", NULL)), x, 1:4)
+  }
+
+  # Self matches depend on ID, including suffix, even at coincident coordinates.
+  set.seed(3519)
+  for (d in c(1L, 2L, 20L, 64L)) {
+    x <- matrix(rnorm(32L * d), 32L, d, dimnames = list(paste0("barcode-", 1:32), NULL))
+    x[2:6, ] <- x[rep(1L, 5L), , drop = FALSE]
+    query <- x[c(1L, 21L, 6L, 18L, 32L), , drop = FALSE]
+    candidate <- x[c(30:7, 3:1, 6:4), , drop = FALSE]
+    check(query, candidate, c(1L, 4L, 5L, 20L, 29L, 30L))
+    check(query, candidate[1L, , drop = FALSE], 1L)
+    check(x, x, c(1L, 20L), chunks = c(7L, 32L))
+  }
   TRUE
 }

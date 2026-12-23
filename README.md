@@ -52,43 +52,31 @@ axes/labels/values and settings remain. Existing exact comparison applies to
 new outputs without a new identity scheme or relaxed policy. Historical mixed
 outputs/receipts are preserved and are not upgraded by this change.
 
-## Explicit exact RANN neighbors (0.1.2)
+## Exact nearest neighbors
 
-`knn_neighbors` accepts `backend = "rann_exact"` and a positive
-`query_chunk_size` (default 1024). The default backend is `"brute_force"`.
-`knn_pseudobulk` uses brute force with the same per-cell self exclusion.
-RANN searches with `eps = 0`. Distances are
-recomputed with the existing Euclidean arithmetic and ordered by distance then
-supplied candidate order. A tie at the retained boundary triggers a complete
-candidate scan for that query to preserve the deterministic ordering.
-
-The Bdev consumer must request the backend explicitly, preserving its frozen
-20-dimensional reference coordinates and its configured candidate/query axes:
+`knn_neighbors` returns one ranked table, `neighbors`. Each row contains
+`query_cell_id`, `neighbor_rank`, `cell_id` and `distance`. Keep the table to
+reuse it for graph construction or read the distances directly.
 
 ```r
-result <- wb_session_run_op(session, bundle,
-  "scwbrepresentation::knn_neighbors", inputs = list(
-    space = union_space_id, query_cells = query_cells,
-    candidate_cells = reference_cells, k = 30L,
-    include_self = FALSE, backend = "rann_exact",
-    query_chunk_size = 1024L, space_chunk_size = 1024L,
-    min_cells = 1L))
+op <- wb$ops
+nn <- op$knn_neighbors(space = space, k = 20L)
+graph <- op$graph_from_neighbors(neighbors = nn)
 ```
 
-`30L` is the frozen consumer's primary k. A later calibrated mapping call may
-require a larger maximum k; the controller must pass that calibrated value.
-This addition does not refit the frozen reference or change support gates or
-UMAP placement. RANN was already in this package's Imports. The current SDK
-requires its R package dependency declaration to be unconditional; the optional
-backend selection happens in the runner. No conditional legacy ABI field is
-retained.
+By default, `backend = "rann_exact"` uses RANN with `eps = 0` and processes
+1024 queries per chunk. Distances are recomputed using the same Euclidean
+arithmetic as `backend = "brute_force"`. Candidate order resolves ties. If
+rounding or ties could affect which candidates make the cutoff, the search
+scans all candidates for that query.
 
-Ported from Johanna Tingvall-Gustafsson's collaborator commit
-`c49da6aea8fcb8ace7a2ee36d51dc754d1fdac78`, adapted to current SDK readers and
-with the established default retained. Focused tests cover the original literal
-neighbor/pseudobulk oracle, tie and chunk-size parity, public dispatch, rejection
-without logical residue, promotion and read-only reopen. These are small-fixture
-checks, without a Bdev-scale performance claim.
+For reference mapping, set `query_cells` and `candidate_cells` separately.
+The [neighbor guide](inst/scworkbench/guides/knn_neighbors.md) describes the
+selection rules. `knn_pseudobulk` continues to use brute force and returns
+its own `neighbor_distance` family alongside the aggregation.
+
+The RANN backend originated in Johanna Tingvall-Gustafsson's collaborator
+commit `c49da6aea8fcb8ace7a2ee36d51dc754d1fdac78`.
 
 ## Executable operation examples
 
