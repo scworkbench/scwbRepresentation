@@ -15,17 +15,26 @@ test_representation_umap_stale_preimage_and_retry_contract <- function() {
   inputs <- list(model = wb_ref_artifact(model_id, "model"),
     in_space = "pca", dims = 1:3, cell_set = "set:query", min_cells = 2L,
     space_id_out = "umap.pca", overwrite = TRUE)
+  wb_session_discard(fit$session)
+  # Pause the unpublished projection before allowing a competing publication.
+  root <- tempfile("umap-preimage-")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  stale <- wb_session_run_op(wb_session_create(b, root), b, "umap_transform",
+    inputs = inputs)
+  wb_close_bundle(wb_session_view(stale$session))
   first <- wb_session_run_op(wb_session_new(), b, "umap_transform",
     inputs = inputs)
-  stale <- wb_session_run_op(wb_session_new(), b, "umap_transform",
-    inputs = inputs)
-  stopifnot(all(wb_session_promote_current(b, first$session,
-    outputs = "projection_membership")$promoted$status == "ok"))
+  published <- wb_session_promote_current(b, first$session,
+    outputs = "projection_membership")
+  stopifnot(all(published$promoted$status == "ok"))
+  wb_session_discard(first$session)
   accepted <- wb_space(b, "umap.pca")
-  stale_failure <- try(wb_session_promote_current(b, stale$session,
-    outputs = "projection_membership"), silent = TRUE)
+  stale_failure <- try(wb_session_resume(b, stale$session$durable$workspace),
+    silent = TRUE)
   stopifnot(inherits(stale_failure, "try-error"),
+    grepl("DURABLE_SESSION_SOURCE_CHANGED", as.character(stale_failure), fixed = TRUE),
     identical(accepted, wb_space(b, "umap.pca")))
+  wb_session_discard(stale$session)
   retry <- wb_session_run_op(wb_session_new(), b, "umap_transform",
     inputs = inputs)
   retried <- wb_session_promote_current(b, retry$session,

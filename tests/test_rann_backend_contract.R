@@ -15,8 +15,14 @@ test_representation_rann_public_retained <- function() {
   f<-representation_test_fixture('rann-public',cells,coordinates=coords);b<-f$bundle
   on.exit(representation_close_fixture(f))
   args<-list(space='latent',query_cells=c('q2','q1'),candidate_cells=c('z','a','y','b','x','c'),k=3L,include_self=FALSE,space_chunk_size=2L)
+  for(change in list(list(backend='unknown'),list(query_chunk_size=0L))){before<-wb_operation_pack_sdk_state(b);probe <- wb_session_new()
+    bad <- tryCatch(representation_run(b, 'knn_neighbors', modifyList(args,change), session=probe), error=identity)
+    wb_session_discard(probe)
+    stopifnot(inherits(bad,'error'), !grepl('SESSION_WRITER_RESERVED',conditionMessage(bad)),identical(before,wb_operation_pack_sdk_state(b)))}
   baseline<-representation_run(b,'knn_neighbors',args)
+  wb_session_discard(baseline$session)
   explicit<-representation_run(b,'knn_neighbors',c(args,list(backend='brute_force',query_chunk_size=1L)))
+  wb_session_discard(explicit$session)
   accelerated<-representation_run(b,'knn_neighbors',c(args,list(backend='rann_exact',query_chunk_size=1L)))
   stopifnot(identical(baseline$run$params$backend,'brute_force'),identical(accelerated$run$params$backend,'rann_exact'))
   for(name in c('neighbors','neighbor_distance'))stopifnot(identical(baseline$run$outputs[[name]],explicit$run$outputs[[name]]),identical(baseline$run$outputs[[name]],accelerated$run$outputs[[name]]))
@@ -37,9 +43,8 @@ test_representation_rann_public_retained <- function() {
       all(nzchar(vapply(columns, `[[`, "", "description"))))
   }
   stopifnot(identical(table$cell_id[table$query_cell_id=='q2'],c('z','a','y')),identical(table$distance[table$query_cell_id=='q2'],c(0,0,1)),identical(table$query_cell_id,rep(c('q2','q1'),each=3L)))
-  for(change in list(list(backend='unknown'),list(query_chunk_size=0L))){before<-wb_operation_pack_sdk_state(b);bad<-tryCatch(representation_run(b,'knn_neighbors',modifyList(args,change)),error=identity);stopifnot(inherits(bad,'error'),identical(before,wb_operation_pack_sdk_state(b)))}
   p<-representation_promote(b,accelerated);id<-p$promoted$artifact_id[p$promoted$output=='neighbors'];stopifnot(length(id)==1L)
-  wb_session_discard(baseline$session);wb_session_discard(explicit$session);wb_session_discard(accelerated$session)
+  wb_session_discard(accelerated$session)
   stopifnot(wb_finalize_recipient_bundle(b)$ready);wb_close_bundle(b)
   reopened<-wb_open_bundle(f$root,read_only=TRUE);on.exit(wb_close_bundle(reopened),add=TRUE)
   stopifnot(identical(wb_art_load(reopened,id)$table,table),!is.null(wb_prov_run_details(reopened,accelerated$run$run_id)))

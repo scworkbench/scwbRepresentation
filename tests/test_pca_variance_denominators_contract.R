@@ -47,12 +47,15 @@ test_representation_pca_variance_denominators_contract <- function() {
       promoted <- wb_session_promote_current(b, result$session, outputs = "variance")
       aid <- promoted$promoted$artifact_id[promoted$promoted$output == "variance"]
       stopifnot(all(promoted$promoted$status == "ok"))
+      wb_session_discard(result$session)
       wb_close_bundle(b)
       ro <- wb_open_bundle(root, read_only = TRUE)
       retained <- wb_art_load(ro, aid, expected_kind = "obs_table")$table
       stopifnot(identical(retained, v))
       wb_close_bundle(ro)
       b <- wb_open_bundle(root)
+    } else {
+      wb_session_discard(result$session)
     }
   }
   TRUE
