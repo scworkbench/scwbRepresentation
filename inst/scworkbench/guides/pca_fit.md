@@ -1,133 +1,45 @@
-# RNA Map Ops
+# From gene counts to a PCA space and a UMAP
 
-For a runnable scwbClient example, see the installed walkthrough for `scwbrna::matrix_log_normalize`. The reference below uses the direct core API.
+For a self-contained example, open the walkthrough for
+`scwbrna::matrix_log_normalize`. Here `path` points to an existing bundle
+with raw gene counts named `RNA_counts`. This example assumes enough cells
+and variable features for 30 components. Choose fresh output IDs when
+keeping an alternative analysis.
 
-The independently installed `scwbRNA` operation pack supplies
-`scwbrna::matrix_log_normalize` and `scwbrna::hvg_select`; the
-`scwbRepresentation` pack supplies `scwbrepresentation::pca_fit`,
-`scwbrepresentation::umap_fit`, and `scwbrepresentation::umap_transform`.
-Core scworkbench supplies the generic authenticated slice, contained-model,
-staged publication, parameter-axis, promotion, and provenance boundaries. Pack
-activation is process-local. For the calls below, load scworkbench and use
-`wb_operation_pack_load("scwbRNA")` and
-`wb_operation_pack_load("scwbRepresentation")`.
+## Select genes and normalize the counts
 
-Together they support a first-pass RNA map workflow for matrix-only bundles:
-
-```text
-RNA_counts -> matrix_log_normalize -> hvg_select -> pca_fit -> umap_fit
-```
-
-This is platform infrastructure. It creates inspectable PCA/UMAP spaces from a
-typed bundle; it does not perform cell-type annotation or biological
-interpretation.
-
-## hvg_select
-
-`hvg_select` selects highly variable features from a matrix and returns a
-promotable `feature_table`.
+Use raw counts for Seurat VST selection. PCA uses the normalized matrix.
+Both branches start from the same cells and genes.
 
 ```r
-rr <- wb_session_run_op(
-  session,
-  bundle,
-  "scwbrna::hvg_select",
-  inputs = list(
-    matrix = "RNA_log_norm",
-    n_features = 2000,
-    method = "vst"
-  )
-)
+wb <- scwbClient::scwb_open(path, packs = c("scwbRNA", "scwbRepresentation"))
+hvg <- wb$ops$hvg_select(matrix = "RNA_counts", n_features = 2000L, method = "vst")
+norm <- wb$ops$scwbrna$matrix_log_normalize(
+  matrix = "RNA_counts", output_matrix_id = "RNA_log_norm")
 ```
 
-The output `selected_features` table has `feature_id`, `rank`, `mean`,
-`variance`, `dispersion`, `score`, `detected_cells`, `detected_fraction`,
-`selected`, `method`, and `matrix_id`.
+`hvg$selected_features` is a ranked feature table. Pass the reference
+directly to PCA. For a retained selection, use `wb$get(selection_key)`
+with the full key returned by `wb$results()`. See `wb$guide("hvg_select")`
+for other ranking methods.
 
-The current `method = "vst"` is a lightweight stabilized dispersion score:
-
-```text
-score = log1p(variance / mean)
-```
-
-This is intentionally chunk-compatible and suitable for BPCells-backed
-matrices. It is not a full Seurat VST clone. `method = "dispersion"` and
-`method = "variance"` are also available. Batch-aware HVG selection is reserved
-but not implemented; passing `batch_key` fails explicitly.
-
-## pca_fit
-
-`pca_fit` computes PCA from a matrix and selected features, then persists the
-coordinates as a normal scworkbench `space`.
+## Fit PCA and display the result
 
 ```r
-rr_pca <- wb_session_run_op(
-  rr$session,
-  bundle,
-  "scwbrepresentation::pca_fit",
-  inputs = list(
-    matrix = "RNA_log_norm",
-    features = wb_ref_run(rr$run$run_id, "selected_features"),
-    n_components = 50,
-    backend = "irlba",
-    space_id_out = "rna.pca",
-    center = TRUE,
-    scale = TRUE,
-    seed = 1
-  )
-)
+pca <- wb$ops$pca_fit(matrix = norm$matrix, features = hvg$selected_features,
+                       n_components = 30L, space_id_out = "rna.pca",
+                       center = TRUE, scale = TRUE, seed = 1L)
+map <- wb$ops$umap_fit(space = pca$space, dims = 1:30, space_id_out = "rna.umap",
+                        nn_method = "annoy", seed = 1L)
+saved <- wb$keep(pca_space = pca$space, display = map$space_2d)
+wb$close()
 ```
 
-If the HVG table is promoted, use:
-
-```r
-features = wb_ref_artifact("<hvg_feature_table_artifact>", "selected_features")
-```
-
-For explicit feature vectors, use:
-
-```r
-feature_ids = c("geneA", "geneB", "geneC")
-```
-
-The op outputs:
-
-- `space`: symbolic reference to the persisted PCA space.
-- `loadings`: `feature_table` with feature loadings per PC.
-- `variance`: `obs_table` with per-PC variance explained.
-- `fit_summary`: `obs_table` with matrix, feature, backend, and output-space parameters.
-
-The PCA space can be consumed by UMAP:
-
-```r
-wb_session_run_op(
-  rr_pca$session,
-  bundle,
-  "scwbrepresentation::umap_fit",
-  inputs = list(
-    space = wb_ref_run(rr_pca$run$run_id, "space"),
-    dims = 1:30,
-    space_id_out = "rna.umap",
-    seed = 1
-  )
-)
-```
-
-`scwbrepresentation::umap_fit` defaults to `nn_method = "nndescent"`, which requires the R package
-`rnndescent`. The op preflights this dependency before calling `uwot`. Supported
-nearest-neighbor backends are:
-
-- `nndescent`: default, requires `rnndescent`.
-- `annoy`: uses uwot's Annoy backend.
-- `fnn`: requires `FNN`.
-
-Choose an explicit `nn_method` when running in a container or cluster runtime
-where optional packages differ from the development workstation.
+Inspect the PCA loadings, variance and fit summary through the corresponding
+output references. The UMAP coordinates are in `map$space_2d` before retention.
+Use `wb$guide("umap_fit")` for alternative neighbor backends.
 
 ## Scale Behavior
-
-`hvg_select` reads the input matrix in feature chunks and avoids full matrix
-materialization.
 
 `scwbrna::matrix_log_normalize` supports both single-fragment and
 multi-fragment BPCells matrices. The pack chooses bounded output fragments;

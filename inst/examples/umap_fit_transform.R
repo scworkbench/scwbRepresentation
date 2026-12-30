@@ -1,3 +1,5 @@
+# Advanced direct-core qualification script. For an analyst workflow use
+# wb$example("umap_transform") in scwbClient.
 # Run with Rscript --vanilla from system.file("examples", "umap_fit_transform.R",
 # package = "scwbRepresentation"). All input data are synthetic.
 library(scworkbench)

@@ -1,3 +1,12 @@
+# scwbRepresentation 0.1.4
+
+- `knn_neighbors` defaults to `rann_exact`. It now scans all candidates for
+  queries where rounding could alter the neighbors at the cutoff.
+- Breaking change. `knn_neighbors` returns only the ranked `neighbors`
+  table. Replace reads of `neighbor_distance` fields `key`, `cell_id` and
+  `value` with `query_cell_id`, `cell_id` and `distance` from that table.
+  The outputs of `knn_pseudobulk` are unchanged.
+
 # scwbRepresentation 0.1.3
 
 - Keep the all-feature selection implicit in `knn_pseudobulk`. The admitted matrix axis supplies the feature order.
